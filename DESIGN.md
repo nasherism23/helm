@@ -49,7 +49,7 @@ Named values only. No raw hex in components.
 
 ### Two rules about accents
 1. **Brass is structural, magenta is temporal.** Brass marks your instrument and your direction. Magenta marks *now* — today's degree, the current season tick, the live entry. Nothing else is ever magenta.
-2. **`fog`, not red, is the drift color.** This supersedes the muted red in `AGENTS.md`. A missed day is weather, not an error. Nothing in this app is ever red.
+2. **`fog`, not red, is the drift color.** A missed day is weather, not an error. Nothing in this app is ever red.
 
 *Why magenta:* real nautical charts print their symbology in magenta over buff paper — it is the actual ink of navigation, not a decorative choice. It also keeps the palette out of the navy-and-gold cliché that every sailing brand lands on.
 
