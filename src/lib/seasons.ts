@@ -15,6 +15,9 @@
  *   Summer — Jun, Jul, Aug
  *   Fall   — Sep, Oct, Nov
  *   Winter — Dec, Jan, Feb (a winter is keyed by its December year)
+ *
+ * Southern Hemisphere and astronomical (equinox/solstice) seasons are
+ * out of scope for launch — see docs/gates.md.
  */
 
 import { addYears } from 'date-fns';
@@ -137,7 +140,15 @@ export const seasonsRemaining = (
 /**
  * The current season and how many instances of it the person has lived
  * through, counting the one they are currently in. The first partial
- * season a newborn is born into counts as their first.
+ * season a newborn is born into counts as their first — even if they
+ * were born on its last day.
+ *
+ * Display invariant: the counter reads `SUMMER 43 / 75`, where the
+ * denominator is `lifeExpectancy` in years, unchanged across seasons.
+ * That works because there is exactly one instance of each season per
+ * year, so the expected count of the current season type equals the
+ * number of years. Do not "fix" this by returning a per-season total or
+ * dividing by four — the framing is intentional and matches DESIGN §4.
  */
 export const currentSeasonOrdinal = (birthdate: Date, now: Date): SeasonOrdinal => {
   const nowDay = toCalendarDay(now);
@@ -162,6 +173,11 @@ export const currentSeasonOrdinal = (birthdate: Date, now: Date): SeasonOrdinal 
  * Count Saturdays remaining between `now` (inclusive if today is a
  * Saturday) and the kid's 18th birthday (exclusive). Each Saturday
  * stands for one weekend with the child.
+ *
+ * Saturdays only, by design: pairing with the following Sunday would
+ * either drop the final weekend of the interval (if the 18th lands
+ * mid-weekend) or drift the count off the "~52 per year" figure the
+ * onboarding copy leans on. The Saturday is the count.
  *
  * Returns 0 if the kid is already 18 or older on `now`. No negatives.
  */
