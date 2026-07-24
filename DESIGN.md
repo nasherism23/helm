@@ -1,0 +1,170 @@
+# DESIGN.md — Helm
+
+Visual and copy specification. Pairs with `AGENTS.md`. Where the two disagree, this file wins on anything visual.
+
+---
+
+## 1. Design Thesis: Instrument and Paper
+
+Helm is built from two materials, and the app moves between them deliberately.
+
+**Instrument** — the navigation surfaces. Deep sea-dark, glass, engraved brass. This is the Helm, the Chart, the share card. Cold, precise, weighty. You *read* an instrument.
+
+**Paper** — the Captain's Log. Warm chart stock, ink, chart-symbol magenta. Soft, worn, human. You *write* on paper.
+
+This is not a light/dark theme toggle. It is a material change with meaning: navigating vs. recording. Never render an instrument surface on paper or vice versa, and never offer the user a theme switch — the material is the information.
+
+---
+
+## 2. Color Tokens
+
+Named values only. No raw hex in components.
+
+### Instrument (default surfaces)
+| Token | Hex | Use |
+|---|---|---|
+| `sea.900` | `#06121F` | App background, deepest field |
+| `sea.800` | `#0A1828` | Raised surfaces, cards, sheets |
+| `sea.700` | `#12283F` | Borders, dividers, inactive ticks |
+| `sea.glass` | `#1C3A56` | Compass glass, subtle highlights |
+| `foam` | `#DCE6EC` | Primary text on instrument |
+| `foam.dim` | `#7E96A6` | Secondary text, labels |
+
+### Paper (Log surfaces only)
+| Token | Hex | Use |
+|---|---|---|
+| `chart.100` | `#F2EADA` | Log background |
+| `chart.200` | `#E4D7BE` | Rules, aged edges, entry dividers |
+| `ink` | `#17202A` | Log body text |
+| `ink.dim` | `#5A6470` | Timestamps, metadata |
+
+### Accents (spend sparingly)
+| Token | Hex | Use |
+|---|---|---|
+| `brass` | `#C9A227` | The needle. The active season tick. Almost nothing else. |
+| `brass.dim` | `#8A701C` | Needle shadow, pressed state |
+| `signal` | `#D6337E` | Today. On instrument surfaces. |
+| `signal.paper` | `#B01C5E` | Today. On paper surfaces (contrast-corrected). |
+| `fog` | `#5B7A8C` | Drift states, skipped days, quiet notices |
+
+### Two rules about accents
+1. **Brass is structural, magenta is temporal.** Brass marks your instrument and your direction. Magenta marks *now* — today's degree, the current season tick, the live entry. Nothing else is ever magenta.
+2. **`fog`, not red, is the drift color.** This supersedes the muted red in `AGENTS.md`. A missed day is weather, not an error. Nothing in this app is ever red.
+
+*Why magenta:* real nautical charts print their symbology in magenta over buff paper — it is the actual ink of navigation, not a decorative choice. It also keeps the palette out of the navy-and-gold cliché that every sailing brand lands on.
+
+---
+
+## 3. Typography
+
+Three faces, three jobs. All via `@expo-google-fonts`.
+
+| Role | Face | Why |
+|---|---|---|
+| Display & numerals | **Bodoni Moda** | High-contrast didone — the engraved lettering on brass sextant scales and barometer dials. The counter numbers are the app's hero object; they need to look etched, not typed. |
+| Body & UI | **Karla** | Grotesque with a little grit. Quiet at small sizes, doesn't read corporate. |
+| Data & coordinates | **IBM Plex Mono** | Bearings, dates, season ordinals, degree counts. Coordinates should read as measured, not written. |
+
+### Scale
+| Name | Size / Line | Face | Use |
+|---|---|---|---|
+| `counter` | 88 / 88 | Bodoni Moda 400 | The reveal number. One per screen, ever. |
+| `display` | 40 / 46 | Bodoni Moda 400 | Screen titles, North Star text |
+| `title` | 24 / 32 | Bodoni Moda 500 | Heading labels |
+| `body` | 17 / 26 | Karla 400 | Everything readable |
+| `body.strong` | 17 / 26 | Karla 600 | Today's degree action |
+| `caption` | 13 / 18 | Karla 500, +0.06em | Section labels, small print |
+| `data` | 13 / 18 | Plex Mono 400, +0.08em | `SUMMER 43 / 75`, dates, bearings |
+
+Letterspace all `caption` and `data` in uppercase. Never letterspace Bodoni — it's already doing the work.
+
+---
+
+## 4. The Signature: The Season Ring
+
+**The compass rose and the counter are the same object.** This is the one thing the app is remembered by; build it before anything else.
+
+The compass bezel is not degree markings. It is your life:
+
+- One tick per season of your expected span, around the full rim
+- Seasons lived: solid `sea.700`, thin
+- Seasons remaining: hollow, `foam.dim` at 40% opacity
+- The current season: `brass`, twice the weight, slightly longer
+- The needle sits inside, pointing at your North Star bearing
+- Center reads `SUMMER 43 / 75` in `data`, and directly beneath it the North Star text in `display`
+
+So a glance at the home screen answers both questions at once: how much is left, and which way am I pointed. Nothing else on that screen competes.
+
+**Do not** add a gradient, a glow, a compass card image, or cardinal letters (N/E/S/W). The ring is the ornament.
+
+---
+
+## 5. Motion
+
+Everything moves like it has mass and is damped by water.
+
+| Moment | Behavior |
+|---|---|
+| Needle turn (degree completed) | Spring, overshoots ~4°, settles over ~900ms. This is the app's one satisfying moment — tune it until it feels physical. |
+| Counter reveal (onboarding) | Ticks draw around the ring one season at a time, accelerating, ~2.5s total, then the number fades up. Let it be slow. This screen is the entire product. |
+| Screen transitions | Cross-fade, 240ms. No slide, no scale. |
+| Paper ↔ Instrument | The material change gets a 400ms cross-dissolve — the only transition allowed to be noticeable. |
+| Pressed states | Opacity to 0.7, 80ms. No scale bounce. |
+
+No toasts. No confetti. No haptic on anything except the needle turn (single soft impact).
+
+`prefers-reduced-motion`: needle jumps to final bearing, counter reveal renders complete, all transitions become instant fades. The app must lose nothing but the drama.
+
+---
+
+## 6. Screen Specs
+
+**The Helm (home)** — `sea.900`. Season ring occupies the upper two-thirds, centered. Below it, today's degree in `body.strong` on a `sea.800` card with 4px radius, and a single full-width action: `Mark done`. Nothing else. No tab bar visible on this screen — navigation is a single small icon row that appears on scroll.
+
+**Onboarding** — Sequence: birthdate → *counter reveal* (full bleed, no chrome, no skip button for 2.5s) → optional kids → weekends-left reveal → North Star input (paper surface — you're writing) → AI generates headings → paywall. The paywall appears only after the user has seen something true about their own life.
+
+**The Chart** — North Star at top in `display`. Headings as a vertical list, each with its own accumulated degrees rendered as a short course line of small brass marks. Route metaphor stays subtle: a thin `sea.700` line connecting them, nothing more.
+
+**Captain's Log** — Full paper. `chart.100` ground, `ink` body, entries separated by a single `chart.200` hairline with the date in `data` at `ink.dim`. Weekly First Mate reflections sit in the same stream, marked only by a small magenta rule at the left edge. No cards, no bubbles, no avatars.
+
+**Share card** — 1080×1350. `sea.900`, the season ring rendered large and precise, `SUMMER 43 / 75` in mono, the North Star line in Bodoni beneath. `Helm` wordmark small at the bottom in `caption`, `foam.dim`. It must survive being screenshotted, compressed, and viewed at thumbnail size — so: high contrast, no thin hairlines under 2px, no text smaller than 24px at export scale.
+
+**Settings** — Instrument surface, plain list, no icons. Includes `Export your log` and `Delete everything` (the destructive action is `fog`, not red — and it confirms in plain words, not a scary modal).
+
+---
+
+## 7. Layout & Spacing
+
+4pt base, 8pt rhythm. Screen gutter 24. Section gap 32. Radius: 4px on cards, 2px on inputs, full circle on the ring — nothing else is rounded. Borders are 1px `sea.700`; never use shadows on instrument surfaces (glass doesn't cast one), never use borders on paper (use whitespace and hairline rules).
+
+Touch targets 44pt minimum. Text contrast: `foam` on `sea.900` and `ink` on `chart.100` both clear AA at body size; `foam.dim` is for 13pt+ only, never for anything actionable.
+
+---
+
+## 8. Copy Voice
+
+Second person, present tense, unhurried. The app is a quiet instrument, not a coach.
+
+- Buttons say what happens: `Mark done`, `Set your North Star`, `Write in the log`. The verb survives into the result.
+- Empty log: `Nothing logged yet. The first entry is usually the hardest one.`
+- Drift: `You've been off the log for six days. Here's a smaller degree for today.` No apology, no guilt, no exclamation marks.
+- Failed AI call: `Couldn't reach the first mate. Your degree is waiting offline — try again in a minute.`
+- Never: streaks, points, "you're crushing it," "let's get started," emoji, or exclamation marks anywhere in the product.
+- All counter copy is generated from the user's own numbers. Never quote or paraphrase a book or film's version of this idea.
+
+---
+
+## 9. What This App Does Not Have
+
+Listed so it stays true under pressure: no streak counter, no badges, no leaderboard, no social feed, no theme picker, no onboarding carousel, no illustrated mascot, no gradient, no glassmorphism, no red.
+
+---
+
+## 10. Build Order for Design Surfaces
+
+1. Season ring component (static, correct, beautiful)
+2. Counter reveal animation
+3. Share card export
+4. Everything else
+
+If the first three aren't good enough that you'd post the card yourself, don't build the fourth.

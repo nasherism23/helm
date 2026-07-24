@@ -1,0 +1,19 @@
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Agent tooling — never tracked
+.claude/
+CLAUDE.md
+.mcp.json
+
+# Node / Expo (the scaffold will extend this)
+node_modules/
+.expo/
+dist/
+*.log
+.env
+.env.local
