@@ -18,7 +18,10 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        # Expo SDK 57 has an internal peer-range conflict between expo-modules-core
+        # and reanimated; --legacy-peer-deps mirrors what npm install does locally
+        # so lock and CI stay in sync until the upstream range widens.
+        run: npm ci --legacy-peer-deps
 
       - name: Typecheck
         run: npm run typecheck

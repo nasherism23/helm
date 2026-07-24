@@ -37,6 +37,7 @@
     "react-native-web": "~0.21.0"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "0.86.0",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.2.2",
     "eslint": "^9.36.0",
