@@ -17,6 +17,14 @@ module.exports = [
   },
   {
     files: ['**/*.{ts,tsx}'],
+    rules: {
+      // AGENTS section 9: no `any` without a comment justifying it.
+      // Opt out per line with an eslint-disable that carries the reason.
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
     ignores: ['theme/tokens.ts', 'src/theme/tokens.ts', '**/*.test.ts', '**/*.test.tsx'],
     rules: {
       'no-restricted-syntax': [
