@@ -5,6 +5,7 @@
 > Helm computes your remaining seasons from your own life — then turns the life you want into one small course correction per day.
 
 <!-- demo -->
+
 _Demo recording — placeholder. A 30–60 second capture of the counter reveal and share card export goes here once Phase 1 ships._
 
 ---
@@ -59,15 +60,15 @@ Key properties:
 
 ## Tech decisions and their tradeoffs
 
-| Choice | Why | Cost |
-|---|---|---|
-| Expo (SDK 57) + expo-router | Cloud builds via EAS mean this project never depends on a local Xcode or Android Studio install. File-based routing keeps navigation legible. | Locked into Expo's release cadence; anything requiring a custom native module needs a config plugin or a rewrite. |
-| TypeScript strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` | The math module and the material discriminant both benefit from a compiler that refuses to guess. | A steeper wall for one-off scripts; worth it here. |
-| Local-first free tier | See [ADR-0001](docs/decisions/0001-local-first-free-tier.md). | No analytics for free users; product judgment is qualitative. |
-| Haiku for daily, Sonnet for weekly | See [ADR-0002](docs/decisions/0002-model-routing.md). | Two prompts, two failure modes, two cost lines to watch. |
-| No streaks, ever | See [ADR-0003](docs/decisions/0003-no-streaks.md). | Marketing loses a metric that peer apps get to lean on. |
-| Design tokens as the only source of colour | ESLint rejects raw hex outside `src/theme/tokens.ts`; Instrument and Paper are separate branches of the palette, keyed by a `Material` union. | Slightly more ceremony when defining a new surface. Pays for itself the first time somebody almost renders ink on navy. |
-| Meteorological, Northern Hemisphere seasons | Simple, deterministic, no ephemeris. Matches the "Summer 43" phrasing in the spec. | Southern Hemisphere users see the opposite season name to what's outside their window. Documented, revisited before international launch. |
+| Choice                                                                        | Why                                                                                                                                           | Cost                                                                                                                                      |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Expo (SDK 57) + expo-router                                                   | Cloud builds via EAS mean this project never depends on a local Xcode or Android Studio install. File-based routing keeps navigation legible. | Locked into Expo's release cadence; anything requiring a custom native module needs a config plugin or a rewrite.                         |
+| TypeScript strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` | The math module and the material discriminant both benefit from a compiler that refuses to guess.                                             | A steeper wall for one-off scripts; worth it here.                                                                                        |
+| Local-first free tier                                                         | See [ADR-0001](docs/decisions/0001-local-first-free-tier.md).                                                                                 | No analytics for free users; product judgment is qualitative.                                                                             |
+| Haiku for daily, Sonnet for weekly                                            | See [ADR-0002](docs/decisions/0002-model-routing.md).                                                                                         | Two prompts, two failure modes, two cost lines to watch.                                                                                  |
+| No streaks, ever                                                              | See [ADR-0003](docs/decisions/0003-no-streaks.md).                                                                                            | Marketing loses a metric that peer apps get to lean on.                                                                                   |
+| Design tokens as the only source of colour                                    | ESLint rejects raw hex outside `src/theme/tokens.ts`; Instrument and Paper are separate branches of the palette, keyed by a `Material` union. | Slightly more ceremony when defining a new surface. Pays for itself the first time somebody almost renders ink on navy.                   |
+| Meteorological, Northern Hemisphere seasons                                   | Simple, deterministic, no ephemeris. Matches the "Summer 43" phrasing in the spec.                                                            | Southern Hemisphere users see the opposite season name to what's outside their window. Documented, revisited before international launch. |
 
 ## Repository layout
 
