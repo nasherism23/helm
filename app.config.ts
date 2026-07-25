@@ -1,6 +1,9 @@
 import type { ExpoConfig } from 'expo/config';
 
-import { colors } from './src/theme/tokens';
+// Native config is baked at build time; importing tokens.ts here fails in
+// Expo's TS-config loader. This hex mirrors `colors.instrument.background`
+// in src/theme/tokens.ts (sea.900). Update both together on any rebranding.
+const SEA_900 = '#06121F';
 
 const config: ExpoConfig = {
   name: 'Helm',
@@ -16,7 +19,7 @@ const config: ExpoConfig = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: colors.instrument.background,
+      backgroundColor: SEA_900,
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -32,7 +35,7 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: colors.instrument.background,
+        backgroundColor: SEA_900,
         image: './assets/images/splash-icon.png',
         imageWidth: 96,
       },

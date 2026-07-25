@@ -25,7 +25,13 @@ module.exports = [
   },
   {
     files: ['**/*.{ts,tsx}'],
-    ignores: ['theme/tokens.ts', 'src/theme/tokens.ts', '**/*.test.ts', '**/*.test.tsx'],
+    ignores: [
+      'theme/tokens.ts',
+      'src/theme/tokens.ts',
+      'app.config.ts',
+      '**/*.test.ts',
+      '**/*.test.tsx',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
