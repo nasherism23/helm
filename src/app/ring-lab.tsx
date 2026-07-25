@@ -21,7 +21,10 @@ type Fixture = {
   northStar?: string;
   bearing?: number;
   pastExpectancyLabel?: string;
+  size?: number;
 };
+
+const SHARE_CARD_SIZE = 1080;
 
 const FIXTURES: readonly Fixture[] = [
   {
@@ -62,6 +65,14 @@ const FIXTURES: readonly Fixture[] = [
     northStar: 'Be a father my kids trust',
     bearing: 72,
   },
+  {
+    label: 'Share-card scale — 1080px (scroll horizontally)',
+    birthdate: new Date(Date.UTC(1991, 3, 12)),
+    lifeExpectancy: 75,
+    northStar: 'Be a father my kids trust',
+    bearing: 72,
+    size: SHARE_CARD_SIZE,
+  },
 ];
 
 export default function RingLab() {
@@ -72,9 +83,8 @@ export default function RingLab() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {FIXTURES.map((fixture) => (
-        <View key={fixture.label} style={styles.row}>
-          <Text style={styles.label}>{fixture.label}</Text>
+      {FIXTURES.map((fixture) => {
+        const ring = (
           <SeasonRing
             birthdate={fixture.birthdate}
             lifeExpectancy={fixture.lifeExpectancy}
@@ -84,9 +94,22 @@ export default function RingLab() {
             {...(fixture.pastExpectancyLabel !== undefined
               ? { pastExpectancyLabel: fixture.pastExpectancyLabel }
               : {})}
+            {...(fixture.size !== undefined ? { size: fixture.size } : {})}
           />
-        </View>
-      ))}
+        );
+        return (
+          <View key={fixture.label} style={styles.row}>
+            <Text style={styles.label}>{fixture.label}</Text>
+            {fixture.size !== undefined && fixture.size > 320 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator>
+                {ring}
+              </ScrollView>
+            ) : (
+              ring
+            )}
+          </View>
+        );
+      })}
     </ScrollView>
   );
 }
