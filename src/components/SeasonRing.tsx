@@ -55,6 +55,13 @@ const BRASS_LENGTH_MULTIPLIER = 1.6;
 const BRASS_STROKE_MULTIPLIER = 2;
 const RIM_PADDING_RATIO = 4 / 320;
 const NEEDLE_TIP_INSET_RATIO = 28 / 320;
+// Annular needle: never crosses the centered text stack. Inner radius clears
+// the number line's vertical extent (display at home scale, counter at card
+// scale) with headroom for the label and North Star beneath.
+const NEEDLE_INNER_RATIO = 0.24;
+// North Star text is kept inside the horizontal safe zone of the same annulus
+// so a horizontal-bearing needle doesn't run through it.
+const NORTH_STAR_MAX_WIDTH_RATIO = 0.5;
 
 const SEASON_LABEL: Record<Season, string> = {
   spring: 'SPRING',
@@ -108,7 +115,11 @@ export function SeasonRing({
         {geometry.pastExpectancy && pastExpectancyLabel ? (
           <Text style={styles.bonusLabel}>{pastExpectancyLabel}</Text>
         ) : null}
-        {northStar ? <Text style={styles.northStar}>{northStar}</Text> : null}
+        {northStar ? (
+          <Text style={[styles.northStar, { maxWidth: size * NORTH_STAR_MAX_WIDTH_RATIO }]}>
+            {northStar}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -153,11 +164,12 @@ function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
 type NeedleProps = { cx: number; cy: number; outerR: number; size: number; bearing: number };
 
 function Needle({ cx, cy, outerR, size, bearing }: NeedleProps) {
+  const innerY = cy - size * NEEDLE_INNER_RATIO;
   const tipY = cy - (outerR - size * NEEDLE_TIP_INSET_RATIO);
   return (
     <Line
       x1={cx}
-      y1={cy}
+      y1={innerY}
       x2={cx}
       y2={tipY}
       stroke={accents.brass}
