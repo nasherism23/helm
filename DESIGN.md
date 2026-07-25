@@ -68,7 +68,7 @@ Three faces, three jobs. All via `@expo-google-fonts`.
 ### Scale
 | Name | Size / Line | Face | Use |
 |---|---|---|---|
-| `counter` | 88 / 88 | Bodoni Moda 400 | The reveal number. One per screen, ever. |
+| `counter` | 88 / 88 | Bodoni Moda 400 | The reveal number. One per *surface*, never two in the same view. |
 | `display` | 40 / 46 | Bodoni Moda 400 | Screen titles, North Star text |
 | `title` | 24 / 32 | Bodoni Moda 500 | Heading labels |
 | `body` | 17 / 26 | Karla 400 | Everything readable |
@@ -77,6 +77,8 @@ Three faces, three jobs. All via `@expo-google-fonts`.
 | `data` | 13 / 18 | Plex Mono 400, +0.08em | `SUMMER 43 / 75`, dates, bearings |
 
 Letterspace all `caption` and `data` in uppercase. Never letterspace Bodoni — it's already doing the work.
+
+The `counter` rule keeps its teeth by counting *views*: the onboarding reveal and the exported share card are the two surfaces that render at counter scale, seen at different moments and never together. The home screen's Season Ring earns its own hero number at `display` scale — present but not shouting, since it is seen daily. What is never allowed is two counter-scale numbers in the same field of view; that is what protects the reveal number's specialness.
 
 ---
 
@@ -91,7 +93,7 @@ The compass bezel is not degree markings. It is your life:
 - Seasons remaining: hollow, `foam.dim` at 40% opacity
 - The current season: `brass`, twice the weight, slightly longer
 - The needle sits inside, pointing at your North Star bearing
-- Center reads `SUMMER 43 / 75` in `data`, and directly beneath it the North Star text in `display`
+- Center reads `SUMMER 43 / 75`, with the ordinal itself in `display` (or `counter` at share-card scale) and the labels in small mono around it. The number is what the eye lands on; the labels give it its units. Directly beneath it, the North Star text in `display`.
 
 So a glance at the home screen answers both questions at once: how much is left, and which way am I pointed. Nothing else on that screen competes.
 
