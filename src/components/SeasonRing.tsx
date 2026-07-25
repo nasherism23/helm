@@ -12,8 +12,10 @@ import { computeRingGeometry, type Tick } from './seasonRingGeometry';
  * A compass bezel where every tick is one instance of the current season
  * across the expected span — lived ticks solid, remaining hollow, the
  * one you are living in brass. A needle inside points at the North Star
- * bearing when given. The center reads `SUMMER 43 / 75` in mono, with
- * the North Star text in display beneath.
+ * bearing when given. Center reads `SUMMER 43 / 75` with the ordinal
+ * itself in Bodoni (display at home scale, counter at share-card scale)
+ * and the labels in small mono around it. The North Star text sits in
+ * display beneath.
  *
  * The ring never reads the clock itself. Callers pass `now` so the same
  * render is deterministic in tests, screenshots, and share cards.
@@ -62,6 +64,11 @@ const NEEDLE_INNER_RATIO = 0.24;
 // North Star text is kept inside the horizontal safe zone of the same annulus
 // so a horizontal-bearing needle doesn't run through it.
 const NORTH_STAR_MAX_WIDTH_RATIO = 0.5;
+// Number promotion: the ordinal is the object the whole app exists to show,
+// so it takes Bodoni display at home-screen scale and Bodoni counter at
+// share-card scale. Labels (SUMMER, / 75) stay small mono. Threshold sits
+// halfway between the two target sizes (320 and 1080).
+const NUMBER_COUNTER_THRESHOLD = 640;
 
 const SEASON_LABEL: Record<Season, string> = {
   spring: 'SPRING',
@@ -87,6 +94,7 @@ export function SeasonRing({
   const outerR = size / 2 - size * RIM_PADDING_RATIO;
   const thinLength = size * THIN_TICK_LENGTH_RATIO;
   const thinStroke = size * THIN_TICK_STROKE_RATIO;
+  const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.counter : typography.display;
 
   return (
     <View style={{ width: size, height: size }}>
@@ -109,8 +117,19 @@ export function SeasonRing({
         </G>
       </Svg>
       <View style={styles.centerOverlay} pointerEvents="none">
-        <Text style={styles.counter}>
-          {SEASON_LABEL[season]} {ordinal} / {lifeExpectancy}
+        <Text style={[styles.counterLine, { lineHeight: numberStyle.lineHeight }]}>
+          <Text style={styles.counterLabel}>{SEASON_LABEL[season]} </Text>
+          <Text
+            style={{
+              color: colors.instrument.text,
+              fontFamily: numberStyle.family,
+              fontSize: numberStyle.fontSize,
+              lineHeight: numberStyle.lineHeight,
+            }}
+          >
+            {ordinal}
+          </Text>
+          <Text style={styles.counterLabel}> / {lifeExpectancy}</Text>
         </Text>
         {geometry.pastExpectancy && pastExpectancyLabel ? (
           <Text style={styles.bonusLabel}>{pastExpectancyLabel}</Text>
@@ -191,14 +210,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
-  counter: {
+  counterLine: {
+    textAlign: 'center',
+  },
+  counterLabel: {
     color: colors.instrument.text,
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
     letterSpacing: typography.data.letterSpacing,
     textTransform: typography.data.textTransform,
-    textAlign: 'center',
   },
   bonusLabel: {
     color: colors.instrument.textDim,
