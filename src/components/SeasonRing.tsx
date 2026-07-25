@@ -42,12 +42,19 @@ type Props = {
 
 const DEFAULT_SIZE = 320;
 
-const TICK_LENGTH_THIN = 10;
-const TICK_LENGTH_BRASS = 16;
-const STROKE_THIN = 1;
-const STROKE_BRASS = 2;
-const RIM_PADDING = 4;
-const NEEDLE_INSET = 28;
+// Tick geometry as ratios of the ring diameter. The same component renders
+// The Helm at ~320px and the share card at ~1080px, and both must read as
+// engraved lines — absolute pixel weights would give an anaemic 1px stroke
+// at card scale. Brass ticks are 2x the stroke weight and 1.6x the length
+// of thin ticks; those ratios stay stable at any size. Values here are this
+// component's geometry, not shared vocabulary, so they live inline rather
+// than in tokens.
+const THIN_TICK_LENGTH_RATIO = 10 / 320;
+const THIN_TICK_STROKE_RATIO = 1 / 320;
+const BRASS_LENGTH_MULTIPLIER = 1.6;
+const BRASS_STROKE_MULTIPLIER = 2;
+const RIM_PADDING_RATIO = 4 / 320;
+const NEEDLE_TIP_INSET_RATIO = 28 / 320;
 
 const SEASON_LABEL: Record<Season, string> = {
   spring: 'SPRING',
@@ -70,17 +77,27 @@ export function SeasonRing({
 
   const cx = size / 2;
   const cy = size / 2;
-  const outerR = size / 2 - RIM_PADDING;
+  const outerR = size / 2 - size * RIM_PADDING_RATIO;
+  const thinLength = size * THIN_TICK_LENGTH_RATIO;
+  const thinStroke = size * THIN_TICK_STROKE_RATIO;
 
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <G>
           {geometry.ticks.map((tick) => (
-            <RingTick key={tick.index} tick={tick} cx={cx} cy={cy} outerR={outerR} />
+            <RingTick
+              key={tick.index}
+              tick={tick}
+              cx={cx}
+              cy={cy}
+              outerR={outerR}
+              thinLength={thinLength}
+              thinStroke={thinStroke}
+            />
           ))}
           {bearing !== undefined ? (
-            <Needle cx={cx} cy={cy} outerR={outerR} bearing={bearing} />
+            <Needle cx={cx} cy={cy} outerR={outerR} size={size} bearing={bearing} />
           ) : null}
         </G>
       </Svg>
@@ -97,11 +114,18 @@ export function SeasonRing({
   );
 }
 
-type TickProps = { tick: Tick; cx: number; cy: number; outerR: number };
+type TickProps = {
+  tick: Tick;
+  cx: number;
+  cy: number;
+  outerR: number;
+  thinLength: number;
+  thinStroke: number;
+};
 
-function RingTick({ tick, cx, cy, outerR }: TickProps) {
+function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
   const isCurrent = tick.kind === 'current';
-  const length = isCurrent ? TICK_LENGTH_BRASS : TICK_LENGTH_THIN;
+  const length = isCurrent ? thinLength * BRASS_LENGTH_MULTIPLIER : thinLength;
   const stroke =
     tick.kind === 'current'
       ? accents.brass
@@ -109,7 +133,7 @@ function RingTick({ tick, cx, cy, outerR }: TickProps) {
         ? colors.instrument.border
         : colors.instrument.textDim;
   const opacity = tick.kind === 'remaining' ? 0.4 : 1;
-  const width = isCurrent ? STROKE_BRASS : STROKE_THIN;
+  const width = isCurrent ? thinStroke * BRASS_STROKE_MULTIPLIER : thinStroke;
 
   return (
     <Line
@@ -126,10 +150,10 @@ function RingTick({ tick, cx, cy, outerR }: TickProps) {
   );
 }
 
-type NeedleProps = { cx: number; cy: number; outerR: number; bearing: number };
+type NeedleProps = { cx: number; cy: number; outerR: number; size: number; bearing: number };
 
-function Needle({ cx, cy, outerR, bearing }: NeedleProps) {
-  const tipY = cy - (outerR - NEEDLE_INSET);
+function Needle({ cx, cy, outerR, size, bearing }: NeedleProps) {
+  const tipY = cy - (outerR - size * NEEDLE_TIP_INSET_RATIO);
   return (
     <Line
       x1={cx}
@@ -137,7 +161,7 @@ function Needle({ cx, cy, outerR, bearing }: NeedleProps) {
       x2={cx}
       y2={tipY}
       stroke={accents.brass}
-      strokeWidth={2}
+      strokeWidth={size * THIN_TICK_STROKE_RATIO * BRASS_STROKE_MULTIPLIER}
       strokeLinecap="round"
       transform={`rotate(${bearing} ${cx} ${cy})`}
     />
