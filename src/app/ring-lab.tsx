@@ -1,0 +1,116 @@
+import { Redirect } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { SeasonRing } from '@/components/SeasonRing';
+import { useHelmFonts } from '@/theme/fonts';
+import { colors, spacing, typography } from '@/theme/tokens';
+
+/**
+ * Dev-only fixture screen for the Season Ring. Not reachable in a
+ * production build: the route file ships, but the module short-circuits
+ * to a redirect before rendering. Serves as an at-a-glance regression
+ * board while the ring is being tuned — real usage lives on The Helm.
+ */
+
+const NOW = new Date(Date.UTC(2026, 6, 25));
+
+type Fixture = {
+  label: string;
+  birthdate: Date;
+  lifeExpectancy: number;
+  northStar?: string;
+  bearing?: number;
+  pastExpectancyLabel?: string;
+};
+
+const FIXTURES: readonly Fixture[] = [
+  {
+    label: 'Newborn — ordinal 1',
+    birthdate: new Date(Date.UTC(2026, 6, 1)),
+    lifeExpectancy: 75,
+  },
+  {
+    label: '35-year-old — spring birthday',
+    birthdate: new Date(Date.UTC(1991, 3, 12)),
+    lifeExpectancy: 75,
+  },
+  {
+    label: '70-year-old — winter birthday',
+    birthdate: new Date(Date.UTC(1956, 1, 20)),
+    lifeExpectancy: 75,
+  },
+  {
+    label: 'Past expectancy — stark reading',
+    birthdate: new Date(Date.UTC(1934, 8, 3)),
+    lifeExpectancy: 75,
+  },
+  {
+    label: 'Past expectancy — bonus round hook',
+    birthdate: new Date(Date.UTC(1934, 8, 3)),
+    lifeExpectancy: 75,
+    pastExpectancyLabel: 'bonus round',
+  },
+  {
+    label: 'Long span — 100 ticks',
+    birthdate: new Date(Date.UTC(1991, 3, 12)),
+    lifeExpectancy: 100,
+  },
+  {
+    label: 'With bearing and North Star',
+    birthdate: new Date(Date.UTC(1991, 3, 12)),
+    lifeExpectancy: 75,
+    northStar: 'Be a father my kids trust',
+    bearing: 72,
+  },
+];
+
+export default function RingLab() {
+  const { loaded } = useHelmFonts();
+
+  if (!__DEV__) return <Redirect href="/" />;
+  if (!loaded) return <View style={styles.screen} />;
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {FIXTURES.map((fixture) => (
+        <View key={fixture.label} style={styles.row}>
+          <Text style={styles.label}>{fixture.label}</Text>
+          <SeasonRing
+            birthdate={fixture.birthdate}
+            lifeExpectancy={fixture.lifeExpectancy}
+            now={NOW}
+            {...(fixture.northStar !== undefined ? { northStar: fixture.northStar } : {})}
+            {...(fixture.bearing !== undefined ? { bearing: fixture.bearing } : {})}
+            {...(fixture.pastExpectancyLabel !== undefined
+              ? { pastExpectancyLabel: fixture.pastExpectancyLabel }
+              : {})}
+          />
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.instrument.background,
+  },
+  content: {
+    paddingVertical: spacing.section,
+    paddingHorizontal: spacing.gutter,
+    gap: spacing.section,
+  },
+  row: {
+    alignItems: 'center',
+    gap: spacing.s4,
+  },
+  label: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+  },
+});
