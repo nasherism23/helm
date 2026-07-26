@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import Svg, { G, Line } from 'react-native-svg';
 
 import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
@@ -40,6 +41,19 @@ type Props = {
   pastExpectancyLabel?: string;
   /** Ring diameter in px. */
   size?: number;
+  /**
+   * Reveal gate. When set, only ticks with `index < revealCount` render;
+   * omit for the full static ring. The counter reveal animates this from
+   * 0 up to `span`. See DESIGN §5.
+   */
+  revealCount?: number;
+  /**
+   * Style applied to the center text overlay. The overlay is a reanimated
+   * `Animated.View`, so callers can pass a `useAnimatedStyle` output here
+   * to drive the payoff fade on the UI thread without re-rendering the
+   * SVG ticks. Static callers omit this and the overlay renders as-is.
+   */
+  centerStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
 };
 
 const DEFAULT_SIZE = 320;
@@ -85,6 +99,8 @@ export function SeasonRing({
   bearing,
   pastExpectancyLabel,
   size = DEFAULT_SIZE,
+  revealCount,
+  centerStyle,
 }: Props) {
   const { season, ordinal } = currentSeasonOrdinal(birthdate, now);
   const geometry = computeRingGeometry(ordinal, lifeExpectancy);
@@ -96,11 +112,16 @@ export function SeasonRing({
   const thinStroke = size * THIN_TICK_STROKE_RATIO;
   const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.counter : typography.display;
 
+  const visibleTicks =
+    revealCount === undefined
+      ? geometry.ticks
+      : geometry.ticks.filter((tick) => tick.index < revealCount);
+
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <G>
-          {geometry.ticks.map((tick) => (
+          {visibleTicks.map((tick) => (
             <RingTick
               key={tick.index}
               tick={tick}
@@ -116,7 +137,7 @@ export function SeasonRing({
           ) : null}
         </G>
       </Svg>
-      <View style={styles.centerOverlay} pointerEvents="none">
+      <Animated.View style={[styles.centerOverlay, centerStyle]} pointerEvents="none">
         <Text style={[styles.counterLine, { lineHeight: numberStyle.lineHeight }]}>
           <Text style={styles.counterLabel}>{SEASON_LABEL[season]} </Text>
           <Text
@@ -139,7 +160,7 @@ export function SeasonRing({
             {northStar}
           </Text>
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }

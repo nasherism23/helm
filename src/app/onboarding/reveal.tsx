@@ -1,0 +1,119 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { SeasonRing } from '@/components/SeasonRing';
+import { buildRevealSchedule } from '@/motion/revealSchedule';
+import { useReducedMotion } from '@/motion/useReducedMotion';
+import { useHelmFonts } from '@/theme/fonts';
+import { colors, motion } from '@/theme/tokens';
+
+/**
+ * Onboarding reveal — DESIGN §5, §6.
+ *
+ * Full-bleed, no chrome. Ticks draw around the ring one season at a
+ * time, accelerating over 2.5s, then the hero number fades up. No
+ * dismiss for the first 2.5s; after the number has landed, a tap
+ * anywhere advances. Reduced-motion path renders the completed ring
+ * and hero number immediately.
+ *
+ * Inputs are query params from the previous onboarding step; persistence
+ * happens after the user has seen this.
+ */
+
+const NUMBER_FADE_MS = 900;
+const AFTER_TICKS_LEAD_MS = 250;
+const RING_SIZE = 320;
+
+export default function Reveal() {
+  const router = useRouter();
+  const reduced = useReducedMotion();
+  const { loaded } = useHelmFonts();
+
+  const params = useLocalSearchParams<{
+    birthdate?: string;
+    lifeExpectancy?: string;
+  }>();
+  const birthdate = useMemo(() => {
+    const ms = Number(params.birthdate);
+    return Number.isFinite(ms) && ms > 0 ? new Date(ms) : null;
+  }, [params.birthdate]);
+  const validSpan = useMemo(() => {
+    const n = Number(params.lifeExpectancy);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }, [params.lifeExpectancy]);
+
+  const [ticksDrawn, setTicksDrawn] = useState(reduced && validSpan ? validSpan : 0);
+  const [canDismiss, setCanDismiss] = useState(reduced);
+  const numberOpacity = useSharedValue(reduced ? 1 : 0);
+  const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const now = useRef(new Date()).current;
+
+  useEffect(() => {
+    if (!loaded || !birthdate || !validSpan || reduced) return;
+
+    const schedule = buildRevealSchedule(validSpan, motion.counterReveal);
+    schedule.forEach((t, i) => {
+      const id = setTimeout(() => setTicksDrawn(i + 1), t);
+      timeouts.current.push(id);
+    });
+    const numberId = setTimeout(() => {
+      numberOpacity.value = withTiming(1, { duration: NUMBER_FADE_MS });
+    }, motion.counterReveal + AFTER_TICKS_LEAD_MS);
+    const dismissId = setTimeout(
+      () => setCanDismiss(true),
+      motion.counterReveal + AFTER_TICKS_LEAD_MS + NUMBER_FADE_MS,
+    );
+    timeouts.current.push(numberId, dismissId);
+
+    const active = timeouts.current;
+    return () => {
+      active.forEach(clearTimeout);
+      timeouts.current = [];
+    };
+  }, [loaded, reduced, birthdate, validSpan, numberOpacity]);
+
+  const centerAnimated = useAnimatedStyle(() => ({ opacity: numberOpacity.value }));
+
+  if (!loaded || !birthdate || !validSpan) {
+    return <View style={styles.screen} />;
+  }
+
+  const advance = () => {
+    if (!canDismiss) return;
+    router.replace('/');
+  };
+
+  return (
+    <Pressable style={styles.screen} onPress={advance}>
+      <View style={styles.center}>
+        <SeasonRing
+          birthdate={birthdate}
+          lifeExpectancy={validSpan}
+          now={now}
+          size={RING_SIZE}
+          revealCount={ticksDrawn}
+          centerStyle={centerAnimated}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.instrument.background,
+  },
+  center: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
