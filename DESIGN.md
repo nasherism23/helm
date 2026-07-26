@@ -93,7 +93,7 @@ The compass bezel is not degree markings. It is your life:
 - Seasons remaining: hollow, `foam.dim` at 40% opacity
 - The current season: `brass`, twice the weight, slightly longer
 - The needle sits inside, pointing at your North Star bearing
-- Center reads `SUMMER 43 / 75`, with the ordinal itself in `display` (or `counter` at share-card scale) and the labels in small mono around it. The number is what the eye lands on; the labels give it its units. Directly beneath it, the North Star text in `display`.
+- Center reads `SUMMER 43 / 75`, with the ordinal itself in `display` (or `counter` at share-card scale) and the labels in small mono around it. The number is what the eye lands on; the labels give it its units. Directly beneath it, the North Star text — in `title` at home scale and `display` at share-card scale, capped at two lines. It scales with the ring so the stack always fits inside the visual bounds; a wrapping North Star must never bleed onto the surface beneath the ring.
 
 So a glance at the home screen answers both questions at once: how much is left, and which way am I pointed. Nothing else on that screen competes.
 

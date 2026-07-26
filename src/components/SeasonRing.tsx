@@ -15,8 +15,10 @@ import { computeRingGeometry, type Tick } from './seasonRingGeometry';
  * one you are living in brass. A needle inside points at the North Star
  * bearing when given. Center reads `SUMMER 43 / 75` with the ordinal
  * itself in Bodoni (display at home scale, counter at share-card scale)
- * and the labels in small mono around it. The North Star text sits in
- * display beneath.
+ * and the labels in small mono around it. Directly beneath the counter,
+ * the North Star text — in `title` at home scale, `display` at share-card
+ * scale, capped at two lines so a wrapping star never overflows the ring's
+ * visual bounds and bleeds onto the surface beneath.
  *
  * The ring never reads the clock itself. Callers pass `now` so the same
  * render is deterministic in tests, screenshots, and share cards.
@@ -76,12 +78,17 @@ const NEEDLE_TIP_INSET_RATIO = 28 / 320;
 // scale) with headroom for the label and North Star beneath.
 const NEEDLE_INNER_RATIO = 0.24;
 // North Star text is kept inside the horizontal safe zone of the same annulus
-// so a horizontal-bearing needle doesn't run through it.
-const NORTH_STAR_MAX_WIDTH_RATIO = 0.5;
+// so a horizontal-bearing needle doesn't run through it. Widened from 0.5 → 0.62
+// once NS moved to `title` at home scale — the smaller face reads clean at the
+// wider inset without touching the tick rim.
+const NORTH_STAR_MAX_WIDTH_RATIO = 0.62;
 // Number promotion: the ordinal is the object the whole app exists to show,
 // so it takes Bodoni display at home-screen scale and Bodoni counter at
 // share-card scale. Labels (SUMMER, / 75) stay small mono. Threshold sits
-// halfway between the two target sizes (320 and 1080).
+// halfway between the two target sizes (320 and 1080). The North Star face
+// scales on the same threshold — display at share-card scale, title at home
+// scale — so a wrapping NS never overflows the ring's visual bounds and
+// bleeds onto the surface beneath.
 const NUMBER_COUNTER_THRESHOLD = 640;
 
 const SEASON_LABEL: Record<Season, string> = {
@@ -111,6 +118,7 @@ export function SeasonRing({
   const thinLength = size * THIN_TICK_LENGTH_RATIO;
   const thinStroke = size * THIN_TICK_STROKE_RATIO;
   const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.counter : typography.display;
+  const northStarStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.display : typography.title;
 
   const visibleTicks =
     revealCount === undefined
@@ -156,7 +164,19 @@ export function SeasonRing({
           <Text style={styles.bonusLabel}>{pastExpectancyLabel}</Text>
         ) : null}
         {northStar ? (
-          <Text style={[styles.northStar, { maxWidth: size * NORTH_STAR_MAX_WIDTH_RATIO }]}>
+          <Text
+            numberOfLines={2}
+            ellipsizeMode="tail"
+            style={[
+              styles.northStar,
+              {
+                fontFamily: northStarStyle.family,
+                fontSize: northStarStyle.fontSize,
+                lineHeight: northStarStyle.lineHeight,
+                maxWidth: size * NORTH_STAR_MAX_WIDTH_RATIO,
+              },
+            ]}
+          >
             {northStar}
           </Text>
         ) : null}
@@ -254,9 +274,6 @@ const styles = StyleSheet.create({
   },
   northStar: {
     color: colors.instrument.text,
-    fontFamily: typography.display.family,
-    fontSize: typography.display.fontSize,
-    lineHeight: typography.display.lineHeight,
     textAlign: 'center',
     marginTop: 8,
   },
