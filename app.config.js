@@ -38,10 +38,12 @@ const config = {
   scheme: 'helm',
   userInterfaceStyle: 'dark',
   ios: {
+    bundleIdentifier: 'com.nashstudios.helm',
     icon: './assets/expo.icon',
     supportsTablet: false,
   },
   android: {
+    package: 'com.nashstudios.helm',
     adaptiveIcon: {
       backgroundColor: colors.instrument.background,
       foregroundImage: './assets/images/android-icon-foreground.png',
