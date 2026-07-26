@@ -41,6 +41,7 @@ const config: ExpoConfig = {
       },
     ],
     'expo-sqlite',
+    'expo-sharing',
   ],
   experiments: {
     typedRoutes: true,
