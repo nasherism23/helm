@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SeasonRing } from '@/components/SeasonRing';
+import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
 import { useHelmFonts } from '@/theme/fonts';
 import { colors, spacing, typography } from '@/theme/tokens';
 
@@ -84,18 +85,25 @@ export default function RingLab() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {FIXTURES.map((fixture) => {
+        const ringSize = fixture.size ?? 320;
         const ring = (
-          <SeasonRing
-            birthdate={fixture.birthdate}
-            lifeExpectancy={fixture.lifeExpectancy}
-            now={NOW}
-            {...(fixture.northStar !== undefined ? { northStar: fixture.northStar } : {})}
-            {...(fixture.bearing !== undefined ? { bearing: fixture.bearing } : {})}
-            {...(fixture.pastExpectancyLabel !== undefined
-              ? { pastExpectancyLabel: fixture.pastExpectancyLabel }
-              : {})}
-            {...(fixture.size !== undefined ? { size: fixture.size } : {})}
-          />
+          <View style={{ width: ringSize, height: ringSize }}>
+            <SeasonRing
+              birthdate={fixture.birthdate}
+              lifeExpectancy={fixture.lifeExpectancy}
+              now={NOW}
+              {...(fixture.northStar !== undefined ? { northStar: fixture.northStar } : {})}
+              {...(fixture.pastExpectancyLabel !== undefined
+                ? { pastExpectancyLabel: fixture.pastExpectancyLabel }
+                : {})}
+              {...(fixture.size !== undefined ? { size: fixture.size } : {})}
+            />
+            {fixture.bearing !== undefined ? (
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                <AnimatedNeedle size={ringSize} bearing={fixture.bearing} />
+              </View>
+            ) : null}
+          </View>
         );
         return (
           <View key={fixture.label} style={styles.row}>

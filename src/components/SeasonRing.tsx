@@ -1,6 +1,6 @@
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
-import Svg, { G, Line } from 'react-native-svg';
+import Svg, { Circle, G, Line } from 'react-native-svg';
 
 import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { accents, colors, typography } from '@/theme/tokens';
@@ -12,13 +12,21 @@ import { computeRingGeometry, type Tick } from './seasonRingGeometry';
  *
  * A compass bezel where every tick is one instance of the current season
  * across the expected span — lived ticks solid, remaining hollow, the
- * one you are living in brass. A needle inside points at the North Star
- * bearing when given. Center reads `SUMMER 43 / 75` with the ordinal
- * itself in Bodoni (display at home scale, counter at share-card scale)
- * and the labels in small mono around it. Directly beneath the counter,
- * the North Star text — in `title` at home scale, `display` at share-card
- * scale, capped at two lines so a wrapping star never overflows the ring's
- * visual bounds and bleeds onto the surface beneath.
+ * one you are living in brass. Two engraved brass hairline rings frame
+ * the tick band (outer bezel + inner bezel), and every tenth tick reads
+ * heavier as a decade marker so the eye can count without effort. The
+ * current-season tick is brass, weight-and-length doubled, with a small
+ * brass pip at its inner base — the "you are here" mark.
+ *
+ * The centre reads `SUMMER 43 / 75` with the ordinal itself in Bodoni
+ * (`display` at home scale, `counter` at share-card scale) and the labels
+ * in small mono around it. Directly beneath the counter, the North Star
+ * text — in `title` at home scale, `display` at share-card scale, capped
+ * at two lines so a wrapping star never overflows the ring's visual bounds
+ * and bleeds onto the surface beneath.
+ *
+ * The needle is not drawn here. It lives in `AnimatedNeedle` so its turn
+ * runs on the UI thread as an overlay; callers compose the two.
  *
  * The ring never reads the clock itself. Callers pass `now` so the same
  * render is deterministic in tests, screenshots, and share cards.
@@ -29,10 +37,8 @@ type Props = {
   /** Life expectancy in years — the denominator in `SUMMER 43 / 75`. */
   lifeExpectancy: number;
   now: Date;
-  /** Rendered in `display` beneath the counter. Omitted → no line. */
+  /** Rendered beneath the counter. Omitted → no line. */
   northStar?: string;
-  /** Degrees, 0 = up, clockwise. Undefined → no needle drawn. */
-  bearing?: number;
   /**
    * Extension point for the softer past-expectancy voice (DESIGN §8).
    * When the user has out-lived their expected span and this prop is
@@ -60,36 +66,40 @@ type Props = {
 
 const DEFAULT_SIZE = 320;
 
-// Tick geometry as ratios of the ring diameter. The same component renders
-// The Helm at ~320px and the share card at ~1080px, and both must read as
-// engraved lines — absolute pixel weights would give an anaemic 1px stroke
-// at card scale. Brass ticks are 2x the stroke weight and 1.6x the length
-// of thin ticks; those ratios stay stable at any size. Values here are this
-// component's geometry, not shared vocabulary, so they live inline rather
-// than in tokens.
-const THIN_TICK_LENGTH_RATIO = 10 / 320;
-const THIN_TICK_STROKE_RATIO = 1 / 320;
-const BRASS_LENGTH_MULTIPLIER = 1.6;
-const BRASS_STROKE_MULTIPLIER = 2;
+// Geometry expressed as ratios of the ring diameter so the same shape
+// reads as engraved instrument work at any size (home 320, share 1080).
 const RIM_PADDING_RATIO = 4 / 320;
-const NEEDLE_TIP_INSET_RATIO = 28 / 320;
-// Annular needle: never crosses the centered text stack. Inner radius clears
-// the number line's vertical extent (display at home scale, counter at card
-// scale) with headroom for the label and North Star beneath.
-const NEEDLE_INNER_RATIO = 0.24;
-// North Star text is kept inside the horizontal safe zone of the same annulus
-// so a horizontal-bearing needle doesn't run through it. Widened from 0.5 → 0.62
-// once NS moved to `title` at home scale — the smaller face reads clean at the
-// wider inset without touching the tick rim.
-const NORTH_STAR_MAX_WIDTH_RATIO = 0.62;
+const OUTER_BEZEL_STROKE_RATIO = 2.5 / 320;
+const INNER_BEZEL_STROKE_RATIO = 1 / 320;
+// Inner bezel sits just inside the tick length so ticks appear to hang
+// from the outer rim and rest against the inner ring — the "engraved
+// band" feel.
+const INNER_BEZEL_RADIUS_RATIO = 0.82;
+// Ticks: bolder than the wireframe version so they read as engraving.
+const THIN_TICK_LENGTH_RATIO = 14 / 320;
+const THIN_TICK_STROKE_RATIO = 1.6 / 320;
+const BRASS_LENGTH_MULTIPLIER = 1.85;
+const BRASS_STROKE_MULTIPLIER = 2.2;
+// Decade markers (every 10 years since one tick = one year): longer and
+// heavier than a thin tick, but not as heavy as the current-season tick.
+// They read as year-quantum without competing with the "you are here" mark.
+const DECADE_LENGTH_MULTIPLIER = 1.5;
+const DECADE_STROKE_MULTIPLIER = 1.6;
+// Brass pip at the inner base of the current-season tick — the "you are
+// here" dot. Sits just inside the inner bezel so it never touches ticks.
+const CURRENT_PIP_RADIUS_RATIO = 4 / 320;
+const CURRENT_PIP_INSET_RATIO = 12 / 320;
 // Number promotion: the ordinal is the object the whole app exists to show,
-// so it takes Bodoni display at home-screen scale and Bodoni counter at
-// share-card scale. Labels (SUMMER, / 75) stay small mono. Threshold sits
-// halfway between the two target sizes (320 and 1080). The North Star face
-// scales on the same threshold — display at share-card scale, title at home
+// so it takes Bodoni `display` at home scale and Bodoni `counter` at share
+// scale. Labels (SUMMER, / 75) stay small mono. Threshold sits halfway
+// between the two target sizes (320 and 1080). The North Star face scales
+// on the same threshold — `display` at share-card scale, `title` at home
 // scale — so a wrapping NS never overflows the ring's visual bounds and
 // bleeds onto the surface beneath.
 const NUMBER_COUNTER_THRESHOLD = 640;
+// North Star kept inside the horizontal safe zone so it never touches the
+// tick rim; comfortable at the smaller face used at home scale.
+const NORTH_STAR_MAX_WIDTH_RATIO = 0.62;
 
 const SEASON_LABEL: Record<Season, string> = {
   spring: 'SPRING',
@@ -103,7 +113,6 @@ export function SeasonRing({
   lifeExpectancy,
   now,
   northStar,
-  bearing,
   pastExpectancyLabel,
   size = DEFAULT_SIZE,
   revealCount,
@@ -115,8 +124,14 @@ export function SeasonRing({
   const cx = size / 2;
   const cy = size / 2;
   const outerR = size / 2 - size * RIM_PADDING_RATIO;
+  const innerBezelR = outerR * INNER_BEZEL_RADIUS_RATIO;
   const thinLength = size * THIN_TICK_LENGTH_RATIO;
   const thinStroke = size * THIN_TICK_STROKE_RATIO;
+  const outerBezelStroke = size * OUTER_BEZEL_STROKE_RATIO;
+  const innerBezelStroke = size * INNER_BEZEL_STROKE_RATIO;
+  const pipRadius = size * CURRENT_PIP_RADIUS_RATIO;
+  const pipInset = size * CURRENT_PIP_INSET_RATIO;
+
   const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.counter : typography.display;
   const northStarStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.display : typography.title;
 
@@ -125,10 +140,31 @@ export function SeasonRing({
       ? geometry.ticks
       : geometry.ticks.filter((tick) => tick.index < revealCount);
 
+  const currentTick = visibleTicks.find((t) => t.kind === 'current');
+
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <G>
+          {/* Engraved outer + inner bezel rings frame the tick band.
+              Brass hairline — present enough to structure, quiet enough
+              not to compete with the brass current-season tick. */}
+          <Circle
+            cx={cx}
+            cy={cy}
+            r={outerR}
+            fill="none"
+            stroke={accents.brassHairline}
+            strokeWidth={outerBezelStroke}
+          />
+          <Circle
+            cx={cx}
+            cy={cy}
+            r={innerBezelR}
+            fill="none"
+            stroke={accents.brassHairline}
+            strokeWidth={innerBezelStroke}
+          />
           {visibleTicks.map((tick) => (
             <RingTick
               key={tick.index}
@@ -140,8 +176,15 @@ export function SeasonRing({
               thinStroke={thinStroke}
             />
           ))}
-          {bearing !== undefined ? (
-            <Needle cx={cx} cy={cy} outerR={outerR} size={size} bearing={bearing} />
+          {currentTick ? (
+            <CurrentSeasonPip
+              cx={cx}
+              cy={cy}
+              innerBezelR={innerBezelR}
+              angleDeg={currentTick.angleDeg}
+              pipRadius={pipRadius}
+              pipInset={pipInset}
+            />
           ) : null}
         </G>
       </Svg>
@@ -196,15 +239,31 @@ type TickProps = {
 
 function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
   const isCurrent = tick.kind === 'current';
-  const length = isCurrent ? thinLength * BRASS_LENGTH_MULTIPLIER : thinLength;
-  const stroke =
-    tick.kind === 'current'
-      ? accents.brass
-      : tick.kind === 'lived'
-        ? colors.instrument.border
-        : colors.instrument.textDim;
-  const opacity = tick.kind === 'remaining' ? 0.4 : 1;
-  const width = isCurrent ? thinStroke * BRASS_STROKE_MULTIPLIER : thinStroke;
+  // Decade markers: every 10th tick reads heavier so year-quantum is
+  // legible at a glance. The ordinal index is 0-based, so index 0 marks
+  // the first year and index % 10 === 0 covers the decade edges.
+  const isDecade = !isCurrent && tick.index % 10 === 0;
+
+  let length = thinLength;
+  let width = thinStroke;
+  let stroke: string;
+  let opacity = 1;
+
+  if (isCurrent) {
+    length = thinLength * BRASS_LENGTH_MULTIPLIER;
+    width = thinStroke * BRASS_STROKE_MULTIPLIER;
+    stroke = accents.brass;
+  } else if (isDecade) {
+    length = thinLength * DECADE_LENGTH_MULTIPLIER;
+    width = thinStroke * DECADE_STROKE_MULTIPLIER;
+    stroke = tick.kind === 'lived' ? colors.instrument.text : colors.instrument.textDim;
+    opacity = tick.kind === 'remaining' ? 0.55 : 1;
+  } else if (tick.kind === 'lived') {
+    stroke = colors.instrument.border;
+  } else {
+    stroke = colors.instrument.textDim;
+    opacity = 0.4;
+  }
 
   return (
     <Line
@@ -221,21 +280,27 @@ function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
   );
 }
 
-type NeedleProps = { cx: number; cy: number; outerR: number; size: number; bearing: number };
+type PipProps = {
+  cx: number;
+  cy: number;
+  innerBezelR: number;
+  angleDeg: number;
+  pipRadius: number;
+  pipInset: number;
+};
 
-function Needle({ cx, cy, outerR, size, bearing }: NeedleProps) {
-  const innerY = cy - size * NEEDLE_INNER_RATIO;
-  const tipY = cy - (outerR - size * NEEDLE_TIP_INSET_RATIO);
+function CurrentSeasonPip({ cx, cy, innerBezelR, angleDeg, pipRadius, pipInset }: PipProps) {
+  // A brass dot just inside the inner bezel, aligned with the current-
+  // season tick. Reads as an engraved "you are here" mark rather than
+  // decoration. Rendered at the top and rotated into place so the
+  // maths stays trivially readable.
   return (
-    <Line
-      x1={cx}
-      y1={innerY}
-      x2={cx}
-      y2={tipY}
-      stroke={accents.brass}
-      strokeWidth={size * THIN_TICK_STROKE_RATIO * BRASS_STROKE_MULTIPLIER}
-      strokeLinecap="round"
-      transform={`rotate(${bearing} ${cx} ${cy})`}
+    <Circle
+      cx={cx}
+      cy={cy - (innerBezelR - pipInset)}
+      r={pipRadius}
+      fill={accents.brass}
+      transform={`rotate(${angleDeg} ${cx} ${cy})`}
     />
   );
 }

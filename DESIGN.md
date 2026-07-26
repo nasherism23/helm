@@ -92,11 +92,13 @@ The `counter` rule keeps its teeth by counting *views*: the onboarding reveal an
 
 The compass bezel is not degree markings. It is your life:
 
+- Two engraved brass hairline rings (`brass.hairline`) frame the tick band — an outer bezel at the rim and an inner bezel just inside the tick length. They read as structure, not decoration.
 - One tick per season of your expected span, around the full rim
 - Seasons lived: solid `sea.700`, thin
 - Seasons remaining: hollow, `foam.dim` at 40% opacity
-- The current season: `brass`, twice the weight, slightly longer
-- The needle sits inside, pointing at your North Star bearing
+- Every tenth tick is a decade marker — 50% longer, heavier, `foam` when lived and `foam.dim` when remaining — so year-quantum reads at a glance without turning the ring into a chart
+- The current season: `brass`, weight and length nearly doubled, with a small brass pip just inside the inner bezel aligned to the tick. This is the "you are here" mark
+- The needle is composed as an overlay so its turn can run on the UI thread: tapered brass head, dark counterweight tail, a dark hub with a brass bezel and a small brass centre pip. It reads as a real mechanical needle, not a bar dropped over the compass. See DESIGN §5 for the motion.
 - Center reads `SUMMER 43 / 75`, with the ordinal itself in `display` (or `counter` at share-card scale) and the labels in small mono around it. The number is what the eye lands on; the labels give it its units. Directly beneath it, the North Star text — in `title` at home scale and `display` at share-card scale, capped at two lines. It scales with the ring so the stack always fits inside the visual bounds; a wrapping North Star must never bleed onto the surface beneath the ring.
 
 So a glance at the home screen answers both questions at once: how much is left, and which way am I pointed. Nothing else on that screen competes.
