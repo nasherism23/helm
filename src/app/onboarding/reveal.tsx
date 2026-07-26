@@ -83,7 +83,7 @@ export default function Reveal() {
 
   const advance = () => {
     if (!canDismiss) return;
-    router.replace('/');
+    router.replace('/onboarding/north-star');
   };
 
   return (
