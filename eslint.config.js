@@ -28,6 +28,8 @@ module.exports = [
     ignores: [
       'theme/tokens.ts',
       'src/theme/tokens.ts',
+      'src/theme/tokens.colors.js',
+      'src/theme/tokens.colors.d.ts',
       'app.config.ts',
       '**/*.test.ts',
       '**/*.test.tsx',

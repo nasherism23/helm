@@ -8,32 +8,15 @@
  * palettes, and the exported helpers force a consumer to declare which one
  * they are on before it can name a colour. See DESIGN.md §1 for why the
  * material distinction is load-bearing.
+ *
+ * The raw hex tables live in a sibling `.js` module because `app.config.ts`
+ * is loaded by Expo's config runtime, which can't `require` a `.ts` file.
+ * See `tokens.colors.js` for the full rationale. Re-declaring with `as const`
+ * here restores the narrow literal types the rest of the app relies on.
  */
 
-export const colors = {
-  instrument: {
-    background: '#06121F',
-    surface: '#0A1828',
-    border: '#12283F',
-    glass: '#1C3A56',
-    text: '#DCE6EC',
-    textDim: '#7E96A6',
-    today: '#D6337E',
-  },
-  paper: {
-    background: '#F2EADA',
-    rule: '#E4D7BE',
-    text: '#17202A',
-    textDim: '#5A6470',
-    today: '#B01C5E',
-  },
-} as const;
-
-export const accents = {
-  brass: '#C9A227',
-  brassDim: '#8A701C',
-  fog: '#5B7A8C',
-} as const;
+import { accents, colors } from './tokens.colors';
+export { accents, colors };
 
 export type Material = keyof typeof colors;
 export type InstrumentColor = keyof typeof colors.instrument;
