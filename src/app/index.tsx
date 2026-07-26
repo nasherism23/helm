@@ -1,9 +1,11 @@
 import { Link, Redirect, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SeasonRing } from '@/components/SeasonRing';
+import { CURATED_ACTIONS, findAction, type CuratedAction } from '@/lib/curated/actions';
+import { suggestForToday, tagsForHeading } from '@/lib/curated/match';
 import { openDb } from '@/lib/db';
 import type { Degree, Heading, NorthStar, Profile } from '@/lib/db/types';
 import { lastCompletedFromDegrees, refreshSchedule } from '@/lib/notifications/scheduler';
@@ -16,22 +18,21 @@ import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
 /**
  * The Helm — home. DESIGN §6.
  *
- * The ring occupies the upper two-thirds with generous breathing room —
- * this is the app's signature object, and the surface has to earn its
- * hero status. Today's degree sits on a `sea.800` card beneath with a
- * single `Mark done` action. Season coordinates read as data in the
- * corner (a quiet echo of what the ring centre already carries). The
- * chart / log / share / settings nav sits below the fold in a small
- * row — no tab bar competing with the ring.
+ * When today's degree is unset, home surfaces a curated suggestion so
+ * the "One Degree" is never an empty box: the app shows the best-fit
+ * action for the user's headings + today's date, with three next
+ * steps — `Use this`, `Pick another` (opens the curated library
+ * sheet), or `Write your own` (falls back to the manual composer).
+ * The paid First Mate (Arc 3) will layer AI generation over the same
+ * shape and fall back to the curated pool when the API is unreachable.
  *
- * First-run redirects to onboarding; missing pieces along the way
- * bounce back so a user who quit mid-flow lands on the right step.
+ * When today's degree is set, home shows it plainly with `Mark done`
+ * — one action, brass, one satisfying moment (DESIGN §5). Marking
+ * done turns the needle.
  *
- * The needle points at a derived bearing that turns each time a degree
- * is completed — the "one satisfying moment" the app affords itself
- * (DESIGN §5). Bearing is a deterministic function of the count of
- * completed degrees so it survives restarts and reads the same on
- * every render, matching how a compass would.
+ * Season coordinates read as data in the corner. The nav row (Chart,
+ * Log, Share, Settings) sits below the fold — no tab bar competing
+ * with the ring.
  */
 
 const RING_SIZE = 300;
@@ -50,14 +51,19 @@ type HomeState = {
   today: Degree | null;
   completedCount: number;
   headings: Heading[];
+  recentActionIds: string[];
 };
+
+type ComposerMode = 'suggested' | 'library' | 'write';
 
 export default function Home() {
   const { loaded } = useHelmFonts();
   const [state, setState] = useState<HomeState | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState<null | boolean>(null);
+  const [composerMode, setComposerMode] = useState<ComposerMode>('suggested');
   const [composerText, setComposerText] = useState('');
   const [composerHeadingId, setComposerHeadingId] = useState<number | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -72,15 +78,18 @@ export default function Home() {
     const recent = await db.degrees.recent(500);
     const completedCount = recent.filter((d) => d.completedAt !== null).length;
     const headings = await db.headings.list({ activeOnly: true });
+    // Recent action ids: the last 14 curated picks the user has seen.
+    // Freeform manual entries are not curated and won't intersect.
+    const recentActionIds = recent
+      .slice(0, 14)
+      .map((d) => actionIdFromDegreeText(d.action))
+      .filter((id): id is string => id !== null);
     setNeedsOnboarding(false);
-    setState({ profile, northStar, today, completedCount, headings });
+    setState({ profile, northStar, today, completedCount, headings, recentActionIds });
     setComposerText(today?.action ?? '');
     setComposerHeadingId(today?.headingId ?? null);
+    setComposerMode('suggested');
 
-    // Re-schedule daily reflection + drift nudge each time home
-    // regains focus: this is when the numbers might have changed
-    // (edit, completion) and when the app is guaranteed to be
-    // running long enough to schedule without racing the OS.
     refreshSchedule({
       profile,
       now: new Date(),
@@ -98,6 +107,15 @@ export default function Home() {
     }, [load]),
   );
 
+  const suggestion = useMemo(() => {
+    if (!state) return null;
+    return suggestForToday({
+      headings: state.headings.map((h) => ({ label: h.label, detail: h.detail })),
+      todayIsoDate: todayIsoDate(),
+      recentActionIds: state.recentActionIds,
+    });
+  }, [state]);
+
   if (needsOnboarding === true) return <Redirect href="/onboarding/birthdate" />;
   if (!loaded || !state) return <View style={styles.screen} />;
   if (!state.northStar) return <Redirect href="/onboarding/north-star" />;
@@ -107,8 +125,8 @@ export default function Home() {
   const { season, ordinal } = currentSeasonOrdinal(profile.birthdate, now);
   const bearing = (completedCount * BEARING_STEP_DEG) % 360;
 
-  const saveDegree = async () => {
-    const trimmed = composerText.trim();
+  const saveDegreeFromText = async (text: string, headingId: number | null) => {
+    const trimmed = text.trim();
     if (trimmed.length === 0) return;
     setBusy(true);
     try {
@@ -116,7 +134,7 @@ export default function Home() {
       await db.degrees.setForDate({
         assignedDate: todayIsoDate(),
         action: trimmed,
-        headingId: composerHeadingId,
+        headingId,
         source: 'manual',
       });
       await load();
@@ -124,6 +142,20 @@ export default function Home() {
       setBusy(false);
     }
   };
+
+  const useSuggestion = () => {
+    if (!suggestion) return;
+    const headingId = pickHeadingForAction(suggestion, headings);
+    saveDegreeFromText(suggestion.text, headingId);
+  };
+
+  const useLibraryPick = (action: CuratedAction) => {
+    setLibraryOpen(false);
+    const headingId = pickHeadingForAction(action, headings);
+    saveDegreeFromText(action.text, headingId);
+  };
+
+  const saveWritten = () => saveDegreeFromText(composerText, composerHeadingId);
 
   const markDone = async () => {
     if (!today || today.completedAt) return;
@@ -172,13 +204,13 @@ export default function Home() {
                 <Pressable
                   onPress={markDone}
                   disabled={busy}
-                  style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+                  style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
                 >
-                  <Text style={styles.actionLabel}>Mark done</Text>
+                  <Text style={styles.primaryLabel}>Mark done</Text>
                 </Pressable>
               )}
             </>
-          ) : (
+          ) : composerMode === 'write' ? (
             <>
               <Text style={styles.cardEyebrow}>Today&apos;s one degree</Text>
               <TextInput
@@ -206,15 +238,58 @@ export default function Home() {
                   ))}
                 </View>
               ) : null}
+              <View style={styles.rowActions}>
+                <Pressable
+                  onPress={() => setComposerMode('suggested')}
+                  style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryLabel}>Back</Text>
+                </Pressable>
+                <Pressable
+                  onPress={saveWritten}
+                  disabled={busy || composerText.trim().length === 0}
+                  style={({ pressed }) => [
+                    styles.primary,
+                    styles.primaryInRow,
+                    pressed && styles.pressed,
+                    (busy || composerText.trim().length === 0) && styles.disabled,
+                  ]}
+                >
+                  <Text style={styles.primaryLabel}>Set it</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : suggestion ? (
+            <>
+              <Text style={styles.cardEyebrow}>Today</Text>
+              <Text style={styles.degreeText}>{suggestion.text}</Text>
+              <View style={styles.rowActions}>
+                <Pressable
+                  onPress={useSuggestion}
+                  disabled={busy}
+                  style={({ pressed }) => [
+                    styles.primary,
+                    styles.primaryInRow,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.primaryLabel}>Use this</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setLibraryOpen(true)}
+                  style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryLabel}>Pick another</Text>
+                </Pressable>
+              </View>
               <Pressable
-                onPress={saveDegree}
-                disabled={busy}
-                style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+                onPress={() => setComposerMode('write')}
+                style={({ pressed }) => [styles.tertiary, pressed && styles.pressed]}
               >
-                <Text style={styles.actionLabel}>Set it</Text>
+                <Text style={styles.tertiaryLabel}>Write your own</Text>
               </Pressable>
             </>
-          )}
+          ) : null}
         </View>
 
         <View style={styles.navRow}>
@@ -224,6 +299,12 @@ export default function Home() {
           <NavItem href="/settings" label="Settings" />
         </View>
       </ScrollView>
+
+      <LibrarySheet
+        visible={libraryOpen}
+        onDismiss={() => setLibraryOpen(false)}
+        onPick={useLibraryPick}
+      />
     </SafeAreaView>
   );
 }
@@ -240,11 +321,7 @@ function HeadingChip({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        active && styles.chipActive,
-        pressed && styles.actionPressed,
-      ]}
+      style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && styles.pressed]}
     >
       <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{label}</Text>
     </Pressable>
@@ -260,12 +337,85 @@ function NavItem({
 }) {
   return (
     <Link href={href} asChild>
-      <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.actionPressed]}>
+      <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.pressed]}>
         <Text style={styles.navLabel}>{label}</Text>
       </Pressable>
     </Link>
   );
 }
+
+function LibrarySheet({
+  visible,
+  onDismiss,
+  onPick,
+}: {
+  visible: boolean;
+  onDismiss: () => void;
+  onPick: (a: CuratedAction) => void;
+}) {
+  return (
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent={false}
+      onRequestClose={onDismiss}
+      statusBarTranslucent
+    >
+      <SafeAreaView style={styles.libraryScreen}>
+        <View style={styles.libraryHeader}>
+          <Pressable
+            onPress={onDismiss}
+            style={({ pressed }) => [styles.headerBack, pressed && styles.pressed]}
+          >
+            <Text style={styles.headerBackLabel}>Back</Text>
+          </Pressable>
+          <Text style={styles.libraryTitle}>A degree for today</Text>
+          <View style={styles.headerSpacer} />
+        </View>
+        <ScrollView contentContainerStyle={styles.libraryContent}>
+          {CURATED_ACTIONS.map((action) => (
+            <Pressable
+              key={action.id}
+              onPress={() => onPick(action)}
+              style={({ pressed }) => [styles.libraryRow, pressed && styles.libraryRowPressed]}
+            >
+              <Text style={styles.libraryRowText}>{action.text}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+// Try to attach the picked action to the best-fit heading so the
+// Chart's course-marks land somewhere. If no heading's tags overlap
+// the action's, leave it unassigned rather than guess.
+const pickHeadingForAction = (action: CuratedAction, headings: Heading[]): number | null => {
+  let best: { id: number; score: number } | null = null;
+  for (const h of headings) {
+    const hTags = new Set(tagsForHeading({ label: h.label, detail: h.detail }));
+    const score = action.tags.filter((t) => hTags.has(t)).length;
+    if (score > 0 && (best === null || score > best.score)) {
+      best = { id: h.id, score };
+    }
+  }
+  return best?.id ?? null;
+};
+
+// Curated actions on disk look like their text — we don't add a
+// separate column for the id. Reconstruct the id by exact text match
+// so we can avoid suggesting an action the user just saw. Nothing
+// breaks if the mapping misses; it just widens the fresh pool.
+const actionIdFromDegreeText = (text: string): string | null => {
+  const trimmed = text.trim();
+  const match = CURATED_ACTIONS.find((a) => a.text === trimmed);
+  return match?.id ?? null;
+};
+
+// Re-export for tests / dev routes if they ever need it. Not currently
+// consumed but documents the round-trip.
+export { actionIdFromDegreeText, findAction };
 
 const styles = StyleSheet.create({
   screen: {
@@ -363,21 +513,58 @@ const styles = StyleSheet.create({
   chipLabelActive: {
     color: accents.brass,
   },
-  action: {
+  rowActions: {
     marginTop: spacing.s6,
+    flexDirection: 'row',
+    gap: spacing.s4,
+  },
+  primary: {
     alignItems: 'center',
     paddingVertical: spacing.s4,
+    paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
     backgroundColor: accents.brass,
   },
-  actionPressed: {
-    opacity: 0.75,
+  primaryInRow: {
+    flex: 1,
   },
-  actionLabel: {
+  primaryLabel: {
     color: colors.instrument.background,
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
+  },
+  secondary: {
+    alignItems: 'center',
+    paddingVertical: spacing.s4,
+    paddingHorizontal: spacing.s6,
+    borderRadius: radii.input,
+    borderWidth: 1,
+    borderColor: colors.instrument.border,
+    flex: 1,
+  },
+  secondaryLabel: {
+    color: colors.instrument.text,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  tertiary: {
+    marginTop: spacing.s4,
+    alignItems: 'center',
+    paddingVertical: spacing.s3,
+  },
+  tertiaryLabel: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  pressed: {
+    opacity: 0.75,
   },
   doneNote: {
     marginTop: spacing.s4,
@@ -405,5 +592,58 @@ const styles = StyleSheet.create({
     lineHeight: typography.caption.lineHeight,
     letterSpacing: typography.caption.letterSpacing,
     textTransform: typography.caption.textTransform,
+  },
+  libraryScreen: {
+    flex: 1,
+    backgroundColor: colors.instrument.background,
+  },
+  libraryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.s5,
+    paddingBottom: spacing.s5,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.instrument.border,
+  },
+  headerBack: {
+    paddingVertical: spacing.s2,
+    paddingHorizontal: spacing.s3,
+  },
+  headerBackLabel: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+  },
+  libraryTitle: {
+    color: colors.instrument.text,
+    fontFamily: typography.title.family,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
+  },
+  headerSpacer: {
+    width: spacing.s10,
+  },
+  libraryContent: {
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing.section,
+  },
+  libraryRow: {
+    paddingVertical: spacing.s5,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.instrument.border,
+  },
+  libraryRowPressed: {
+    opacity: 0.6,
+  },
+  libraryRowText: {
+    color: colors.instrument.text,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
   },
 });
