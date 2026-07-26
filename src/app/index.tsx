@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SeasonRing } from '@/components/SeasonRing';
 import { openDb } from '@/lib/db';
 import type { Degree, Heading, NorthStar, Profile } from '@/lib/db/types';
+import { lastCompletedFromDegrees, refreshSchedule } from '@/lib/notifications/scheduler';
 import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
@@ -73,6 +74,20 @@ export default function Home() {
     setState({ profile, northStar, today, completedCount, headings });
     setComposerText(today?.action ?? '');
     setComposerHeadingId(today?.headingId ?? null);
+
+    // Re-schedule daily reflection + drift nudge each time home
+    // regains focus: this is when the numbers might have changed
+    // (edit, completion) and when the app is guaranteed to be
+    // running long enough to schedule without racing the OS.
+    refreshSchedule({
+      profile,
+      now: new Date(),
+      lastCompletedAt: lastCompletedFromDegrees(recent),
+    }).catch(() => {
+      // Notification errors are non-fatal for the home screen; the
+      // OS surfaces its own permission UI and users can revisit any
+      // time via settings.
+    });
   }, []);
 
   useFocusEffect(
