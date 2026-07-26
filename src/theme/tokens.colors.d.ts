@@ -27,4 +27,5 @@ export declare const accents: {
   readonly brassDim: '#927424';
   readonly brassHairline: '#4A3B15';
   readonly fog: '#5B7A8C';
+  readonly overlay: '#000000AA';
 };

@@ -68,6 +68,7 @@ const config = {
     ],
     'expo-sqlite',
     'expo-sharing',
+    '@react-native-community/datetimepicker',
   ],
   experiments: {
     typedRoutes: true,

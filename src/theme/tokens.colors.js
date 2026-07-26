@@ -53,6 +53,10 @@ const accents = {
   brassDim: '#927424',
   brassHairline: '#4A3B15',
   fog: '#5B7A8C',
+  // Modal / sheet backdrop dim over instrument surfaces. Kept 8-digit
+  // alpha-hex so consumers can reference it as a token instead of
+  // hand-writing `rgba(...)` and leaking colour outside this file.
+  overlay: '#000000AA',
 };
 
 module.exports = { colors, accents };

@@ -1,6 +1,10 @@
+import DateTimePicker, {
+  DateTimePickerAndroid,
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
@@ -10,30 +14,82 @@ import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
 /**
  * Onboarding step 1 — birthdate and life expectancy.
  *
- * DESIGN §6 stipulates a minimal input surface with no chrome and no
- * flourish; the counter that follows is where the effort is spent. On
- * submit, the profile is written locally before the reveal so refresh
- * from any point can recover it, then params are handed to the reveal
- * for immediacy.
+ * The birthdate uses the platform native date picker: on Android via
+ * `DateTimePickerAndroid.open()` (imperative modal), on iOS via an
+ * inline spinner shown inside a modal sheet with a Done control. Both
+ * routes converge on the same `onPick(date)` callback so state
+ * management stays flat. A tap on the field opens the picker; the
+ * field itself reads as an engraved date in mono.
+ *
+ * On submit, the profile is written locally before the reveal so
+ * refresh from any point can recover it, then params are handed to
+ * the reveal for immediacy.
  */
 
 const DEFAULT_LIFE_EXPECTANCY = 75;
+const MIN_YEAR = 1900;
+
+const monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const formatBirthdate = (d: Date): string => {
+  const month = monthNames[d.getMonth()];
+  const day = d.getDate();
+  const year = d.getFullYear();
+  return `${month} ${day}, ${year}`;
+};
 
 export default function OnboardingBirthdate() {
   const router = useRouter();
   const { loaded } = useHelmFonts();
-  const [birthdateStr, setBirthdateStr] = useState('');
+  const [birthdate, setBirthdate] = useState<Date | null>(null);
   const [lifeExpectancyStr, setLifeExpectancyStr] = useState(String(DEFAULT_LIFE_EXPECTANCY));
+  const [iosPickerOpen, setIosPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const submit = async () => {
-    const bd = parseBirthdate(birthdateStr);
-    const le = Number(lifeExpectancyStr);
-    if (!bd) {
-      setError('Enter a birthdate as YYYY-MM-DD.');
+  const today = new Date();
+  const initialDate = birthdate ?? new Date(today.getFullYear() - 30, 0, 1);
+
+  const openPicker = () => {
+    setError(null);
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: initialDate,
+        mode: 'date',
+        maximumDate: today,
+        minimumDate: new Date(MIN_YEAR, 0, 1),
+        onChange: (event: DateTimePickerEvent, selected?: Date) => {
+          if (event.type === 'set' && selected) setBirthdate(selected);
+        },
+      });
       return;
     }
+    setIosPickerOpen(true);
+  };
+
+  const onIosChange = (_event: DateTimePickerEvent, selected?: Date) => {
+    if (selected) setBirthdate(selected);
+  };
+
+  const submit = async () => {
+    if (!birthdate) {
+      setError('Choose your birthdate.');
+      return;
+    }
+    const le = Number(lifeExpectancyStr);
     if (!Number.isInteger(le) || le < 30 || le > 120) {
       setError('Life expectancy should be between 30 and 120.');
       return;
@@ -41,11 +97,17 @@ export default function OnboardingBirthdate() {
     setError(null);
     setSaving(true);
     try {
+      // Store the birthdate as UTC midnight of the same Y/M/D — the
+      // seasons math treats birthdates as calendar days, so any local
+      // time-of-day would round-trip inconsistently across timezones.
+      const utc = new Date(
+        Date.UTC(birthdate.getFullYear(), birthdate.getMonth(), birthdate.getDate()),
+      );
       const db = await openDb();
-      await db.profile.upsert({ birthdate: bd, lifeExpectancy: le });
+      await db.profile.upsert({ birthdate: utc, lifeExpectancy: le });
       router.replace({
         pathname: '/onboarding/reveal',
-        params: { birthdate: String(bd.getTime()), lifeExpectancy: String(le) },
+        params: { birthdate: String(utc.getTime()), lifeExpectancy: String(le) },
       });
     } catch (e) {
       setSaving(false);
@@ -60,16 +122,15 @@ export default function OnboardingBirthdate() {
       <View style={styles.body}>
         <Text style={styles.prompt}>When were you born?</Text>
         <Text style={styles.help}>Only your device sees this.</Text>
-        <TextInput
-          value={birthdateStr}
-          onChangeText={setBirthdateStr}
-          placeholder="1991-04-12"
-          placeholderTextColor={colors.instrument.textDim}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="numbers-and-punctuation"
-          style={styles.input}
-        />
+        <Pressable
+          onPress={openPicker}
+          style={({ pressed }) => [styles.dateField, pressed && styles.pressed]}
+        >
+          <Text style={birthdate ? styles.dateValue : styles.datePlaceholder}>
+            {birthdate ? formatBirthdate(birthdate) : 'Choose your birthdate'}
+          </Text>
+        </Pressable>
+
         <Text style={[styles.prompt, styles.secondPrompt]}>How long do you plan to live?</Text>
         <Text style={styles.help}>Years. Adjust if you have a reason to.</Text>
         <TextInput
@@ -85,28 +146,45 @@ export default function OnboardingBirthdate() {
       <Pressable
         onPress={submit}
         disabled={saving}
-        style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
       >
         <Text style={styles.actionLabel}>{saving ? 'Working' : 'See what this looks like'}</Text>
       </Pressable>
+
+      {Platform.OS === 'ios' ? (
+        <Modal
+          visible={iosPickerOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setIosPickerOpen(false)}
+        >
+          <View style={styles.iosSheetBackdrop}>
+            <View style={styles.iosSheet}>
+              <View style={styles.iosSheetHeader}>
+                <Pressable
+                  onPress={() => setIosPickerOpen(false)}
+                  style={({ pressed }) => [styles.iosSheetAction, pressed && styles.pressed]}
+                >
+                  <Text style={styles.iosSheetActionLabel}>Done</Text>
+                </Pressable>
+              </View>
+              <DateTimePicker
+                value={initialDate}
+                mode="date"
+                display="spinner"
+                maximumDate={today}
+                minimumDate={new Date(MIN_YEAR, 0, 1)}
+                onChange={onIosChange}
+                textColor={colors.instrument.text}
+                themeVariant="dark"
+              />
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </SafeAreaView>
   );
 }
-
-const parseBirthdate = (s: string): Date | null => {
-  const trimmed = s.trim();
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (!match) return null;
-  const [, y, m, d] = match;
-  const year = Number(y);
-  const month = Number(m);
-  const day = Number(d);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1) return null;
-  if (parsed.getTime() > Date.now()) return null;
-  return parsed;
-};
 
 const styles = StyleSheet.create({
   screen: {
@@ -135,6 +213,24 @@ const styles = StyleSheet.create({
     lineHeight: typography.body.lineHeight,
     marginTop: spacing.s3,
   },
+  dateField: {
+    marginTop: spacing.s5,
+    paddingVertical: spacing.s4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.instrument.border,
+  },
+  dateValue: {
+    color: colors.instrument.text,
+    fontFamily: typography.data.family,
+    fontSize: 22,
+    letterSpacing: typography.data.letterSpacing,
+  },
+  datePlaceholder: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.data.family,
+    fontSize: 22,
+    letterSpacing: typography.data.letterSpacing,
+  },
   input: {
     color: colors.instrument.text,
     fontFamily: typography.data.family,
@@ -158,11 +254,38 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s5,
     alignItems: 'center',
   },
-  actionPressed: {
+  pressed: {
     opacity: 0.75,
   },
   actionLabel: {
     color: colors.instrument.background,
+    fontFamily: typography.bodyStrong.family,
+    fontSize: typography.bodyStrong.fontSize,
+    lineHeight: typography.bodyStrong.lineHeight,
+  },
+  iosSheetBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: accents.overlay,
+  },
+  iosSheet: {
+    backgroundColor: colors.instrument.surface,
+    paddingBottom: spacing.s6,
+  },
+  iosSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.instrument.border,
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing.s3,
+  },
+  iosSheetAction: {
+    paddingVertical: spacing.s2,
+    paddingHorizontal: spacing.s3,
+  },
+  iosSheetActionLabel: {
+    color: accents.brass,
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
