@@ -30,7 +30,7 @@ module.exports = [
       'src/theme/tokens.ts',
       'src/theme/tokens.colors.js',
       'src/theme/tokens.colors.d.ts',
-      'app.config.ts',
+      'app.config.js',
       '**/*.test.ts',
       '**/*.test.tsx',
     ],
