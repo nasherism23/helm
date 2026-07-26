@@ -1,6 +1,16 @@
 import { Link, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
@@ -14,6 +24,10 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
  * Full paper: `chart.100` ground, `ink` body, hairline `chart.200`
  * dividers, dates in mono at `ink.dim`. No cards, no bubbles, no
  * avatars — just entries down the page.
+ *
+ * The `Write in the log` button opens a full-bleed paper composer as
+ * a modal. Auto-focused on open, keyboard-avoiding, dismisses on
+ * Cancel or after Save. The stream underneath refreshes on save.
  *
  * Weekly First Mate reflections (paid, later) sit in the same stream
  * marked only by a small magenta rule at the left edge. That branch
@@ -29,8 +43,7 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
 export default function Log() {
   const { loaded } = useHelmFonts();
   const [entries, setEntries] = useState<LogEntry[]>([]);
-  const [composerText, setComposerText] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const load = useCallback(async () => {
     const db = await openDb();
@@ -43,20 +56,6 @@ export default function Log() {
       load();
     }, [load]),
   );
-
-  const submit = async () => {
-    const trimmed = composerText.trim();
-    if (trimmed.length === 0) return;
-    setSaving(true);
-    try {
-      const db = await openDb();
-      await db.logEntries.append({ entry: trimmed });
-      setComposerText('');
-      await load();
-    } finally {
-      setSaving(false);
-    }
-  };
 
   if (!loaded) return <SafeAreaView style={styles.screen} />;
 
@@ -71,44 +70,131 @@ export default function Log() {
           </Link>
         </View>
 
-        <View style={styles.composer}>
-          <TextInput
-            value={composerText}
-            onChangeText={setComposerText}
-            placeholder={
-              entries.length === 0
-                ? 'Nothing logged yet. The first entry is usually the hardest one.'
-                : 'Write in the log.'
-            }
-            placeholderTextColor={colors.paper.textDim}
-            multiline
-            style={styles.composerInput}
-          />
-          <Pressable
-            onPress={submit}
-            disabled={saving}
-            style={({ pressed }) => [styles.submit, pressed && styles.pressed]}
-          >
-            <Text style={styles.submitLabel}>{saving ? 'Working' : 'Write in the log'}</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => setComposerOpen(true)}
+          style={({ pressed }) => [styles.openComposer, pressed && styles.pressed]}
+        >
+          <Text style={styles.openComposerLabel}>Write in the log</Text>
+        </Pressable>
 
         <View style={styles.stream}>
-          {entries.map((entry, i) => (
-            <EntryRow
-              key={entry.id}
-              entry={entry}
-              isFirst={i === 0}
-              // First Mate marker seam: when a weekly reflection lands
-              // (Arc 3), the entry carries a variant flag and this
-              // renders the magenta left rule. Until then, all entries
-              // are user-written and this stays false.
-              isFirstMate={false}
-            />
-          ))}
+          {entries.length === 0 ? (
+            <Text style={styles.emptyBody}>
+              Nothing logged yet. The first entry is usually the hardest one.
+            </Text>
+          ) : (
+            entries.map((entry, i) => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                isFirst={i === 0}
+                // First Mate marker seam: when a weekly reflection lands
+                // (Arc 3), the entry carries a variant flag and this
+                // renders the magenta left rule. Until then, all entries
+                // are user-written and this stays false.
+                isFirstMate={false}
+              />
+            ))
+          )}
         </View>
       </ScrollView>
+
+      <Composer
+        visible={composerOpen}
+        onDismiss={() => setComposerOpen(false)}
+        onSaved={async () => {
+          setComposerOpen(false);
+          await load();
+        }}
+      />
     </SafeAreaView>
+  );
+}
+
+function Composer({
+  visible,
+  onDismiss,
+  onSaved,
+}: {
+  visible: boolean;
+  onDismiss: () => void;
+  onSaved: () => Promise<void> | void;
+}) {
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setText('');
+      // Slight delay so the modal fade finishes before focus — otherwise
+      // Android occasionally races and drops the keyboard show.
+      const id = setTimeout(() => inputRef.current?.focus(), 120);
+      return () => clearTimeout(id);
+    }
+    return;
+  }, [visible]);
+
+  const submit = async () => {
+    const trimmed = text.trim();
+    if (trimmed.length === 0) return;
+    setSaving(true);
+    try {
+      const db = await openDb();
+      await db.logEntries.append({ entry: trimmed });
+      await onSaved();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent={false}
+      onRequestClose={onDismiss}
+      statusBarTranslucent
+    >
+      <SafeAreaView style={styles.composerScreen}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.composerScreen}
+        >
+          <View style={styles.composerHeader}>
+            <Pressable
+              onPress={onDismiss}
+              style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
+            >
+              <Text style={styles.headerActionLabel}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={submit}
+              disabled={saving || text.trim().length === 0}
+              style={({ pressed }) => [
+                styles.headerAction,
+                pressed && styles.pressed,
+                (saving || text.trim().length === 0) && styles.headerActionDisabled,
+              ]}
+            >
+              <Text style={styles.headerActionPrimary}>{saving ? 'Working' : 'Save'}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.composerBody}>
+            <TextInput
+              ref={inputRef}
+              value={text}
+              onChangeText={setText}
+              placeholder="Write."
+              placeholderTextColor={colors.paper.textDim}
+              multiline
+              textAlignVertical="top"
+              style={styles.composerInput}
+            />
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Modal>
   );
 }
 
@@ -167,30 +253,27 @@ const styles = StyleSheet.create({
     letterSpacing: typography.caption.letterSpacing,
     textTransform: typography.caption.textTransform,
   },
-  composer: {
+  openComposer: {
     marginBottom: spacing.section,
-  },
-  composerInput: {
-    color: colors.paper.text,
-    fontFamily: typography.body.family,
-    fontSize: typography.body.fontSize,
-    lineHeight: typography.body.lineHeight,
-    paddingVertical: spacing.s3,
-    minHeight: 80,
-  },
-  submit: {
-    marginTop: spacing.s4,
-    alignSelf: 'flex-start',
-    paddingVertical: spacing.s3,
-    paddingHorizontal: spacing.s5,
+    paddingVertical: spacing.s5,
+    paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
     backgroundColor: colors.paper.text,
+    alignSelf: 'stretch',
+    alignItems: 'center',
   },
-  submitLabel: {
+  openComposerLabel: {
     color: colors.paper.background,
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
+  },
+  emptyBody: {
+    color: colors.paper.textDim,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+    marginTop: spacing.s5,
   },
   stream: {
     marginTop: spacing.s4,
@@ -224,5 +307,49 @@ const styles = StyleSheet.create({
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
+  },
+  composerScreen: {
+    flex: 1,
+    backgroundColor: colors.paper.background,
+  },
+  composerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.s4,
+    paddingBottom: spacing.s4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.paper.rule,
+  },
+  headerAction: {
+    paddingVertical: spacing.s2,
+    paddingHorizontal: spacing.s2,
+  },
+  headerActionDisabled: {
+    opacity: 0.4,
+  },
+  headerActionLabel: {
+    color: colors.paper.textDim,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  headerActionPrimary: {
+    color: colors.paper.text,
+    fontFamily: typography.bodyStrong.family,
+    fontSize: typography.bodyStrong.fontSize,
+    lineHeight: typography.bodyStrong.lineHeight,
+  },
+  composerBody: {
+    flex: 1,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.s5,
+  },
+  composerInput: {
+    flex: 1,
+    color: colors.paper.text,
+    fontFamily: typography.body.family,
+    fontSize: 19,
+    lineHeight: 28,
   },
 });
