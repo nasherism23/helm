@@ -1,0 +1,66 @@
+/**
+ * Domain types for the local persistence layer.
+ *
+ * These are the shapes screens work with — not raw row shapes. The
+ * repo functions translate at the SQL boundary so nothing above the
+ * db module sees a string date or a snake_case column. See
+ * `src/lib/db/repos.ts` for the mappers.
+ */
+
+export type Profile = {
+  birthdate: Date;
+  lifeExpectancy: number;
+  kids: Kid[];
+  /** Wall time "HH:MM" for the daily notification. */
+  dailyPromptTime: string;
+  createdAt: Date;
+};
+
+export type Kid = {
+  /** Label the user gave — free-text, no real name required. */
+  label: string;
+  birthdate: Date;
+};
+
+export type NorthStar = {
+  id: number;
+  text: string;
+  createdAt: Date;
+  revisedAt: Date;
+};
+
+export type Heading = {
+  id: number;
+  northStarId: number;
+  label: string;
+  detail: string | null;
+  sort: number;
+  active: boolean;
+};
+
+export type Degree = {
+  id: number;
+  headingId: number | null;
+  action: string;
+  source: 'manual' | 'ai';
+  /** Calendar day the degree is assigned to, YYYY-MM-DD. */
+  assignedDate: string;
+  completedAt: Date | null;
+};
+
+export type LogEntry = {
+  id: number;
+  entry: string;
+  degreeId: number | null;
+  createdAt: Date;
+};
+
+export type ExportSnapshot = {
+  schemaVersion: number;
+  exportedAt: string;
+  profile: Profile | null;
+  northStars: NorthStar[];
+  headings: Heading[];
+  degrees: Degree[];
+  logEntries: LogEntry[];
+};

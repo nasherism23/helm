@@ -1,0 +1,75 @@
+/**
+ * Schema migrations, versioned via SQLite's `PRAGMA user_version`.
+ *
+ * Rules for this file:
+ *  1. Every migration appends to the array — old versions are never
+ *     mutated. The runner applies missing versions in order.
+ *  2. Migrations must be idempotent under themselves (safe to re-run
+ *     the ones for the version the DB is already at) and must not
+ *     touch user data outside their own scope.
+ *  3. A migration's `sql` is executed as one transaction. If it fails
+ *     the whole transaction rolls back; user data is not left half
+ *     migrated.
+ */
+
+export type Migration = {
+  version: number;
+  sql: string;
+};
+
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    sql: `
+      CREATE TABLE IF NOT EXISTS profile (
+        id            INTEGER PRIMARY KEY CHECK (id = 1),
+        birthdate     TEXT    NOT NULL,
+        life_expectancy INTEGER NOT NULL,
+        kids_json     TEXT    NOT NULL DEFAULT '[]',
+        daily_prompt_time TEXT NOT NULL DEFAULT '06:00',
+        created_at    TEXT    NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS north_stars (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        text       TEXT    NOT NULL,
+        created_at TEXT    NOT NULL,
+        revised_at TEXT    NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS headings (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        north_star_id  INTEGER NOT NULL REFERENCES north_stars(id) ON DELETE CASCADE,
+        label          TEXT    NOT NULL,
+        detail         TEXT,
+        sort           INTEGER NOT NULL DEFAULT 0,
+        active         INTEGER NOT NULL DEFAULT 1
+      );
+      CREATE INDEX IF NOT EXISTS idx_headings_ns ON headings(north_star_id);
+
+      CREATE TABLE IF NOT EXISTS degrees (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        heading_id    INTEGER REFERENCES headings(id) ON DELETE SET NULL,
+        action        TEXT    NOT NULL,
+        source        TEXT    NOT NULL CHECK (source IN ('manual','ai')),
+        assigned_date TEXT    NOT NULL,
+        completed_at  TEXT,
+        UNIQUE(assigned_date)
+      );
+      CREATE INDEX IF NOT EXISTS idx_degrees_date ON degrees(assigned_date);
+
+      CREATE TABLE IF NOT EXISTS log_entries (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry      TEXT    NOT NULL,
+        degree_id  INTEGER REFERENCES degrees(id) ON DELETE SET NULL,
+        created_at TEXT    NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_log_created ON log_entries(created_at DESC);
+    `,
+  },
+];
+
+export const LATEST_VERSION: number = MIGRATIONS.reduce(
+  (max, m) => (m.version > max ? m.version : max),
+  0,
+);

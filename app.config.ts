@@ -40,6 +40,7 @@ const config: ExpoConfig = {
         imageWidth: 96,
       },
     ],
+    'expo-sqlite',
   ],
   experiments: {
     typedRoutes: true,
