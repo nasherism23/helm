@@ -21,28 +21,32 @@ This is not a light/dark theme toggle. It is a material change with meaning: nav
 Named values only. No raw hex in components.
 
 ### Instrument (default surfaces)
+
+The field is polished metal over deep water in daylight, not a dark-mode surface. Values below have been tuned so the app reads as an intentional instrument — with visible structural bezels and ivory numerals — rather than faint text on near-black.
+
 | Token | Hex | Use |
 |---|---|---|
-| `sea.900` | `#06121F` | App background, deepest field |
-| `sea.800` | `#0A1828` | Raised surfaces, cards, sheets |
-| `sea.700` | `#12283F` | Borders, dividers, inactive ticks |
-| `sea.glass` | `#1C3A56` | Compass glass, subtle highlights |
-| `foam` | `#DCE6EC` | Primary text on instrument |
-| `foam.dim` | `#7E96A6` | Secondary text, labels |
+| `sea.900` | `#0D1822` | App background, deepest field (warm slate) |
+| `sea.800` | `#152331` | Raised surfaces, cards, sheets |
+| `sea.700` | `#26394C` | Borders, dividers, engraved bezel structure |
+| `sea.glass` | `#304E68` | Compass glass, subtle highlights |
+| `foam` | `#ECE7D6` | Primary text on instrument (warm ivory, engraved-numeral read) |
+| `foam.dim` | `#A69C88` | Secondary text, labels |
 
 ### Paper (Log surfaces only)
 | Token | Hex | Use |
 |---|---|---|
 | `chart.100` | `#F2EADA` | Log background |
-| `chart.200` | `#E4D7BE` | Rules, aged edges, entry dividers |
-| `ink` | `#17202A` | Log body text |
-| `ink.dim` | `#5A6470` | Timestamps, metadata |
+| `chart.200` | `#D4C6A3` | Rules, aged edges, entry dividers |
+| `ink` | `#1A1811` | Log body text (warm graphite, reads like actual ink) |
+| `ink.dim` | `#6B5F45` | Timestamps, metadata |
 
 ### Accents (spend sparingly)
 | Token | Hex | Use |
 |---|---|---|
-| `brass` | `#C9A227` | The needle. The active season tick. Almost nothing else. |
-| `brass.dim` | `#8A701C` | Needle shadow, pressed state |
+| `brass` | `#D4A83A` | The needle. The active season tick. The confident structural line. |
+| `brass.dim` | `#927424` | Needle shadow, pressed state |
+| `brass.hairline` | `#4A3B15` | Engraved bezel rings and structural hairlines that need brass presence without the current-season tick's weight |
 | `signal` | `#D6337E` | Today. On instrument surfaces. |
 | `signal.paper` | `#B01C5E` | Today. On paper surfaces (contrast-corrected). |
 | `fog` | `#5B7A8C` | Drift states, skipped days, quiet notices |

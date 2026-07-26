@@ -15,29 +15,43 @@
 // Splitting the hex table into a `.js` module lets both `tokens.ts`
 // (via a re-export that re-applies `as const`) and `app.config.ts`
 // consume the same source without duplicating hex.
+//
+// Palette notes — the "instrument in daylight" read (DESIGN §1):
+// - `sea.*` warmed toward slate so the field reads as polished metal
+//   over deep water, not a generic dark-mode surface.
+// - `text` is a warm ivory (higher L, small warm cast) so it lands as
+//   engraved numerals, not "grey text on near-black."
+// - `border`/`glass` boosted enough to draw structure without shouting
+//   — real brass instruments have visible bezels.
+// - `paper.*` warmed toward aged chart stock; `ink` shifted from cool
+//   gunmetal to warm graphite so it reads like actual ink on paper.
+// - `brass` slightly brighter and warmer for confident structural use;
+//   `brassHairline` added for engraved bezel lines that need brass
+//   presence without the current-season tick's weight.
 
 const colors = {
   instrument: {
-    background: '#06121F',
-    surface: '#0A1828',
-    border: '#12283F',
-    glass: '#1C3A56',
-    text: '#DCE6EC',
-    textDim: '#7E96A6',
+    background: '#0D1822',
+    surface: '#152331',
+    border: '#26394C',
+    glass: '#304E68',
+    text: '#ECE7D6',
+    textDim: '#A69C88',
     today: '#D6337E',
   },
   paper: {
     background: '#F2EADA',
-    rule: '#E4D7BE',
-    text: '#17202A',
-    textDim: '#5A6470',
+    rule: '#D4C6A3',
+    text: '#1A1811',
+    textDim: '#6B5F45',
     today: '#B01C5E',
   },
 };
 
 const accents = {
-  brass: '#C9A227',
-  brassDim: '#8A701C',
+  brass: '#D4A83A',
+  brassDim: '#927424',
+  brassHairline: '#4A3B15',
   fog: '#5B7A8C',
 };
 

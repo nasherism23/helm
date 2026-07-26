@@ -5,25 +5,26 @@
 
 export declare const colors: {
   readonly instrument: {
-    readonly background: '#06121F';
-    readonly surface: '#0A1828';
-    readonly border: '#12283F';
-    readonly glass: '#1C3A56';
-    readonly text: '#DCE6EC';
-    readonly textDim: '#7E96A6';
+    readonly background: '#0D1822';
+    readonly surface: '#152331';
+    readonly border: '#26394C';
+    readonly glass: '#304E68';
+    readonly text: '#ECE7D6';
+    readonly textDim: '#A69C88';
     readonly today: '#D6337E';
   };
   readonly paper: {
     readonly background: '#F2EADA';
-    readonly rule: '#E4D7BE';
-    readonly text: '#17202A';
-    readonly textDim: '#5A6470';
+    readonly rule: '#D4C6A3';
+    readonly text: '#1A1811';
+    readonly textDim: '#6B5F45';
     readonly today: '#B01C5E';
   };
 };
 
 export declare const accents: {
-  readonly brass: '#C9A227';
-  readonly brassDim: '#8A701C';
+  readonly brass: '#D4A83A';
+  readonly brassDim: '#927424';
+  readonly brassHairline: '#4A3B15';
   readonly fog: '#5B7A8C';
 };
