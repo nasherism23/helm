@@ -70,6 +70,15 @@ const config = {
   experiments: {
     typedRoutes: true,
   },
+  // EAS project link. `eas init` normally writes this for us, but it
+  // cannot auto-edit a dynamic config file, so it stays here by hand.
+  // `expo-router` merges its own `extra.router` entry at plugin time;
+  // this block must not clobber it.
+  extra: {
+    eas: {
+      projectId: '3470b89c-4a6d-490a-9d09-f152d2f7ec50',
+    },
+  },
 };
 
 module.exports = config;
