@@ -1,11 +1,11 @@
-import { Link, Redirect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { Link, Redirect, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SeasonRing } from '@/components/SeasonRing';
 import { openDb } from '@/lib/db';
-import type { Degree, NorthStar, Profile } from '@/lib/db/types';
+import type { Degree, Heading, NorthStar, Profile } from '@/lib/db/types';
 import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
@@ -46,6 +46,7 @@ type HomeState = {
   northStar: NorthStar | null;
   today: Degree | null;
   completedCount: number;
+  headings: Heading[];
 };
 
 export default function Home() {
@@ -53,6 +54,7 @@ export default function Home() {
   const [state, setState] = useState<HomeState | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState<null | boolean>(null);
   const [composerText, setComposerText] = useState('');
+  const [composerHeadingId, setComposerHeadingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -66,20 +68,24 @@ export default function Home() {
     const today = await db.degrees.getForDate(todayIsoDate());
     const recent = await db.degrees.recent(500);
     const completedCount = recent.filter((d) => d.completedAt !== null).length;
+    const headings = await db.headings.list({ activeOnly: true });
     setNeedsOnboarding(false);
-    setState({ profile, northStar, today, completedCount });
+    setState({ profile, northStar, today, completedCount, headings });
     setComposerText(today?.action ?? '');
+    setComposerHeadingId(today?.headingId ?? null);
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   if (needsOnboarding === true) return <Redirect href="/onboarding/birthdate" />;
   if (!loaded || !state) return <View style={styles.screen} />;
   if (!state.northStar) return <Redirect href="/onboarding/north-star" />;
 
-  const { profile, northStar, today, completedCount } = state;
+  const { profile, northStar, today, completedCount, headings } = state;
   const now = new Date();
   const { season, ordinal } = currentSeasonOrdinal(profile.birthdate, now);
   const bearing = (completedCount * BEARING_STEP_DEG) % 360;
@@ -93,6 +99,7 @@ export default function Home() {
       await db.degrees.setForDate({
         assignedDate: todayIsoDate(),
         action: trimmed,
+        headingId: composerHeadingId,
         source: 'manual',
       });
       await load();
@@ -164,6 +171,23 @@ export default function Home() {
                 multiline
                 style={styles.composer}
               />
+              {headings.length > 0 ? (
+                <View style={styles.headingPicker}>
+                  <HeadingChip
+                    label="Unassigned"
+                    active={composerHeadingId === null}
+                    onPress={() => setComposerHeadingId(null)}
+                  />
+                  {headings.map((h) => (
+                    <HeadingChip
+                      key={h.id}
+                      label={h.label}
+                      active={composerHeadingId === h.id}
+                      onPress={() => setComposerHeadingId(h.id)}
+                    />
+                  ))}
+                </View>
+              ) : null}
               <Pressable
                 onPress={saveDegree}
                 disabled={busy}
@@ -199,6 +223,29 @@ export default function Home() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function HeadingChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        active && styles.chipActive,
+        pressed && styles.actionPressed,
+      ]}
+    >
+      <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -267,6 +314,33 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s3,
     marginTop: spacing.s3,
     minHeight: 60,
+  },
+  headingPicker: {
+    marginTop: spacing.s4,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.s2,
+  },
+  chip: {
+    paddingHorizontal: spacing.s3,
+    paddingVertical: spacing.s2,
+    borderRadius: radii.input,
+    borderWidth: 1,
+    borderColor: colors.instrument.border,
+  },
+  chipActive: {
+    borderColor: colors.instrument.text,
+  },
+  chipLabel: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+  },
+  chipLabelActive: {
+    color: colors.instrument.text,
   },
   action: {
     marginTop: spacing.s5,

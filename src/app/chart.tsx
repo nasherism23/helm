@@ -1,0 +1,393 @@
+import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { openDb } from '@/lib/db';
+import type { Degree, Heading, NorthStar } from '@/lib/db/types';
+import { useHelmFonts } from '@/theme/fonts';
+import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
+
+/**
+ * The Chart — DESIGN §6 / AGENTS §5.
+ *
+ * North Star at top, headings underneath as a vertical list. Each
+ * heading carries a short course-mark line — one small brass tick
+ * per completed degree in that heading, laid along a thin `sea.700`
+ * route. The route metaphor stays subtle; it is a bezel for the
+ * marks, not a chart of its own.
+ *
+ * Free-tier writes: North Star edits route back through the
+ * onboarding writing step; headings are created here with an inline
+ * composer.
+ */
+
+const MAX_VISIBLE_MARKS = 20;
+
+type ChartRow = {
+  heading: Heading;
+  completed: Degree[];
+};
+
+export default function Chart() {
+  const router = useRouter();
+  const { loaded } = useHelmFonts();
+  const [northStar, setNorthStar] = useState<NorthStar | null>(null);
+  const [rows, setRows] = useState<ChartRow[]>([]);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [composerLabel, setComposerLabel] = useState('');
+  const [composerDetail, setComposerDetail] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    const db = await openDb();
+    const ns = await db.northStar.getActive();
+    setNorthStar(ns);
+    if (!ns) {
+      setRows([]);
+      return;
+    }
+    const headings = await db.headings.list({ activeOnly: true });
+    const withDegrees = await Promise.all(
+      headings.map(async (h) => ({
+        heading: h,
+        completed: await db.degrees.listByHeading(h.id),
+      })),
+    );
+    setRows(withDegrees);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const saveHeading = async () => {
+    if (!northStar) return;
+    const label = composerLabel.trim();
+    if (label.length === 0) return;
+    setSaving(true);
+    try {
+      const db = await openDb();
+      await db.headings.create({
+        northStarId: northStar.id,
+        label,
+        ...(composerDetail.trim() ? { detail: composerDetail.trim() } : {}),
+      });
+      setComposerLabel('');
+      setComposerDetail('');
+      setComposerOpen(false);
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!loaded) return <SafeAreaView style={styles.screen} />;
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Link href="/" asChild>
+            <Pressable style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+              <Text style={styles.backLabel}>Back</Text>
+            </Pressable>
+          </Link>
+        </View>
+
+        <Text style={styles.sectionLabel}>North Star</Text>
+        {northStar ? (
+          <Pressable
+            onPress={() => router.push('/onboarding/north-star')}
+            style={({ pressed }) => [styles.northStarWrap, pressed && styles.pressed]}
+          >
+            <Text style={styles.northStar}>{northStar.text}</Text>
+          </Pressable>
+        ) : (
+          <Link href="/onboarding/north-star" asChild>
+            <Pressable style={({ pressed }) => [styles.emptyNs, pressed && styles.pressed]}>
+              <Text style={styles.emptyLabel}>Set your North Star</Text>
+            </Pressable>
+          </Link>
+        )}
+
+        <View style={styles.headingsBlock}>
+          <Text style={styles.sectionLabel}>Headings</Text>
+          {rows.length === 0 && !composerOpen ? (
+            <Text style={styles.emptyBody}>No headings yet. Add one.</Text>
+          ) : null}
+          {rows.map((row) => (
+            <HeadingRow key={row.heading.id} row={row} />
+          ))}
+          {composerOpen ? (
+            <View style={styles.composer}>
+              <TextInput
+                value={composerLabel}
+                onChangeText={setComposerLabel}
+                placeholder="Live near water"
+                placeholderTextColor={colors.instrument.textDim}
+                style={styles.composerLabel}
+              />
+              <TextInput
+                value={composerDetail}
+                onChangeText={setComposerDetail}
+                placeholder="Optional: a note to yourself."
+                placeholderTextColor={colors.instrument.textDim}
+                style={styles.composerDetail}
+              />
+              <View style={styles.composerActions}>
+                <Pressable
+                  onPress={() => {
+                    setComposerOpen(false);
+                    setComposerLabel('');
+                    setComposerDetail('');
+                  }}
+                  style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryLabel}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={saveHeading}
+                  disabled={saving}
+                  style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}
+                >
+                  <Text style={styles.primaryLabel}>{saving ? 'Saving' : 'Add heading'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => setComposerOpen(true)}
+              style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
+              disabled={!northStar}
+            >
+              <Text style={styles.addLabel}>+ Add heading</Text>
+            </Pressable>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function HeadingRow({ row }: { row: ChartRow }) {
+  const count = row.completed.length;
+  const shown = Math.min(count, MAX_VISIBLE_MARKS);
+  const overflow = count - shown;
+  return (
+    <View style={styles.headingRow}>
+      <View style={styles.headingLabelRow}>
+        <Text style={styles.headingLabel}>{row.heading.label}</Text>
+        <Text style={styles.headingMeta}>{count}</Text>
+      </View>
+      {row.heading.detail ? <Text style={styles.headingDetail}>{row.heading.detail}</Text> : null}
+      <View style={styles.routeWrap}>
+        <View style={styles.routeLine} />
+        <View style={styles.routeMarks}>
+          {Array.from({ length: shown }).map((_, i) => (
+            <View key={i} style={styles.mark} />
+          ))}
+        </View>
+      </View>
+      {overflow > 0 ? <Text style={styles.overflow}>{`+${overflow} more`}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.instrument.background,
+  },
+  content: {
+    paddingHorizontal: spacing.gutter,
+    paddingBottom: spacing.section * 2,
+  },
+  header: {
+    paddingTop: spacing.s2,
+    paddingBottom: spacing.s5,
+    flexDirection: 'row',
+  },
+  back: {
+    paddingVertical: spacing.s2,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  backLabel: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+  },
+  sectionLabel: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+    marginBottom: spacing.s3,
+  },
+  northStarWrap: {
+    marginBottom: spacing.section,
+  },
+  northStar: {
+    color: colors.instrument.text,
+    fontFamily: typography.display.family,
+    fontSize: typography.display.fontSize,
+    lineHeight: typography.display.lineHeight,
+  },
+  emptyNs: {
+    marginBottom: spacing.section,
+    paddingVertical: spacing.s5,
+    borderWidth: 1,
+    borderColor: colors.instrument.border,
+    borderRadius: radii.card,
+    alignItems: 'center',
+  },
+  emptyLabel: {
+    color: colors.instrument.text,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  headingsBlock: {
+    marginTop: spacing.section,
+  },
+  emptyBody: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+    marginBottom: spacing.s5,
+  },
+  headingRow: {
+    marginBottom: spacing.section,
+  },
+  headingLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  headingLabel: {
+    color: colors.instrument.text,
+    fontFamily: typography.title.family,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
+  },
+  headingMeta: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.data.family,
+    fontSize: typography.data.fontSize,
+    lineHeight: typography.data.lineHeight,
+    letterSpacing: typography.data.letterSpacing,
+  },
+  headingDetail: {
+    marginTop: spacing.s1,
+    color: colors.instrument.textDim,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  routeWrap: {
+    marginTop: spacing.s4,
+    height: 12,
+    justifyContent: 'center',
+  },
+  routeLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: colors.instrument.border,
+  },
+  routeMarks: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    height: 12,
+  },
+  mark: {
+    width: 2,
+    height: 12,
+    backgroundColor: accents.brass,
+  },
+  overflow: {
+    marginTop: spacing.s2,
+    color: colors.instrument.textDim,
+    fontFamily: typography.data.family,
+    fontSize: typography.data.fontSize,
+    letterSpacing: typography.data.letterSpacing,
+  },
+  composer: {
+    marginTop: spacing.s3,
+    padding: spacing.s4,
+    borderWidth: 1,
+    borderColor: colors.instrument.border,
+    borderRadius: radii.card,
+  },
+  composerLabel: {
+    color: colors.instrument.text,
+    fontFamily: typography.title.family,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
+    paddingVertical: spacing.s2,
+  },
+  composerDetail: {
+    marginTop: spacing.s3,
+    color: colors.instrument.text,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+    paddingVertical: spacing.s2,
+  },
+  composerActions: {
+    marginTop: spacing.s5,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.s4,
+  },
+  secondaryAction: {
+    paddingVertical: spacing.s3,
+    paddingHorizontal: spacing.s5,
+  },
+  secondaryLabel: {
+    color: colors.instrument.textDim,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  primaryAction: {
+    paddingVertical: spacing.s3,
+    paddingHorizontal: spacing.s5,
+    borderWidth: 1,
+    borderColor: colors.instrument.border,
+    borderRadius: radii.input,
+  },
+  primaryLabel: {
+    color: colors.instrument.text,
+    fontFamily: typography.bodyStrong.family,
+    fontSize: typography.bodyStrong.fontSize,
+    lineHeight: typography.bodyStrong.lineHeight,
+  },
+  addRow: {
+    marginTop: spacing.s3,
+    paddingVertical: spacing.s5,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.instrument.border,
+    borderStyle: 'dashed',
+    borderRadius: radii.card,
+  },
+  addLabel: {
+    color: colors.instrument.text,
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+});
