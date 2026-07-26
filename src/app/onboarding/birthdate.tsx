@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * Onboarding step 1 — birthdate and life expectancy.
@@ -114,10 +114,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.instrument.background,
     paddingHorizontal: spacing.gutter,
     justifyContent: 'space-between',
-    paddingBottom: spacing.section,
+    paddingBottom: spacing.hero,
   },
   body: {
-    marginTop: spacing.section * 2,
+    marginTop: spacing.hero * 1.5,
   },
   prompt: {
     color: colors.instrument.text,
@@ -126,14 +126,14 @@ const styles = StyleSheet.create({
     lineHeight: typography.display.lineHeight,
   },
   secondPrompt: {
-    marginTop: spacing.section,
+    marginTop: spacing.hero,
   },
   help: {
     color: colors.instrument.textDim,
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
-    marginTop: spacing.s2,
+    marginTop: spacing.s3,
   },
   input: {
     color: colors.instrument.text,
@@ -142,27 +142,27 @@ const styles = StyleSheet.create({
     letterSpacing: typography.data.letterSpacing,
     borderBottomWidth: 1,
     borderBottomColor: colors.instrument.border,
-    paddingVertical: spacing.s3,
-    marginTop: spacing.s4,
+    paddingVertical: spacing.s4,
+    marginTop: spacing.s5,
   },
   error: {
     color: colors.instrument.text,
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
-    marginTop: spacing.s5,
+    marginTop: spacing.s6,
   },
   action: {
-    backgroundColor: colors.instrument.surface,
-    borderRadius: radii.card,
+    backgroundColor: accents.brass,
+    borderRadius: radii.input,
     paddingVertical: spacing.s5,
     alignItems: 'center',
   },
   actionPressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   actionLabel: {
-    color: colors.instrument.text,
+    color: colors.instrument.background,
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,

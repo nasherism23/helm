@@ -143,9 +143,9 @@ No toasts. No confetti. No haptic on anything except the needle turn (single sof
 
 ## 7. Layout & Spacing
 
-4pt base, 8pt rhythm. Screen gutter 24. Section gap 32. Radius: 4px on cards, 2px on inputs, full circle on the ring — nothing else is rounded. Borders are 1px `sea.700`; never use shadows on instrument surfaces (glass doesn't cast one), never use borders on paper (use whitespace and hairline rules).
+4pt base, 8pt rhythm. Screen gutter 24. Section gap 32. **Hero gap 56** — the outer breathing room for the app's signature moments (the ring at the top of home, the counter number on the reveal, the North Star input in onboarding). Prefer `hero` over `section` when a surface has to earn "instrument on a page, not screenshot of a form" — cramped breathing room is the difference between wireframe and product. Radius: 4px on cards, 2px on inputs, full circle on the ring — nothing else is rounded. Borders are 1px `sea.700`; never use shadows on instrument surfaces (glass doesn't cast one), never use borders on paper (use whitespace and hairline rules). A single `brass.hairline` border around a card carries the "engraved bezel" language and is allowed on instrument surfaces.
 
-Touch targets 44pt minimum. Text contrast: `foam` on `sea.900` and `ink` on `chart.100` both clear AA at body size; `foam.dim` is for 13pt+ only, never for anything actionable.
+Touch targets 44pt minimum. Text contrast: `foam` on `sea.900` and `ink` on `chart.100` both clear AA at body size; `foam.dim` is for 13pt+ only, never for anything actionable. Primary actions use `brass` fill with `sea.900` label — brass is now allowed on the app's most important action per screen, not only on the ring.
 
 ---
 

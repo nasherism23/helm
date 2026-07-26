@@ -9,7 +9,7 @@ import { ShareCard, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from '@/components/Sha
 import { openDb } from '@/lib/db';
 import type { NorthStar, Profile } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * Share card export — DESIGN §6 and the app's distribution engine.
@@ -166,15 +166,15 @@ const styles = StyleSheet.create({
   },
   header: {
     alignSelf: 'stretch',
-    paddingTop: spacing.s2,
-    paddingBottom: spacing.s5,
+    paddingTop: spacing.s3,
+    paddingBottom: spacing.section,
   },
   back: {
-    paddingVertical: spacing.s2,
+    paddingVertical: spacing.s3,
     alignSelf: 'flex-start',
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   backLabel: {
     color: colors.instrument.textDim,
@@ -192,31 +192,31 @@ const styles = StyleSheet.create({
     letterSpacing: typography.caption.letterSpacing,
     textTransform: typography.caption.textTransform,
     alignSelf: 'flex-start',
-    marginBottom: spacing.s4,
+    marginBottom: spacing.s5,
   },
   previewFrame: {
     overflow: 'hidden',
     borderRadius: radii.card,
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: accents.brassHairline,
   },
   action: {
-    marginTop: spacing.section,
+    marginTop: spacing.hero,
     paddingVertical: spacing.s5,
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
-    backgroundColor: colors.instrument.surface,
+    backgroundColor: accents.brass,
     alignSelf: 'stretch',
     alignItems: 'center',
   },
   actionLabel: {
-    color: colors.instrument.text,
+    color: colors.instrument.background,
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
   },
   error: {
-    marginTop: spacing.s4,
+    marginTop: spacing.s5,
     color: colors.instrument.text,
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,

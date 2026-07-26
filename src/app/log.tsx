@@ -236,11 +236,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.section * 2,
   },
   header: {
-    paddingTop: spacing.s2,
-    paddingBottom: spacing.s5,
+    paddingTop: spacing.s3,
+    paddingBottom: spacing.section,
   },
   back: {
-    paddingVertical: spacing.s2,
+    paddingVertical: spacing.s3,
   },
   pressed: {
     opacity: 0.7,
@@ -254,8 +254,8 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   openComposer: {
-    marginBottom: spacing.section,
-    paddingVertical: spacing.s5,
+    marginBottom: spacing.hero,
+    paddingVertical: spacing.s6,
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
     backgroundColor: colors.paper.text,
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.s4,
   },
   entryRow: {
-    paddingVertical: spacing.s5,
+    paddingVertical: spacing.s6,
     position: 'relative',
   },
   entryDivider: {
@@ -316,14 +316,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.s4,
-    paddingBottom: spacing.s4,
+    paddingTop: spacing.s5,
+    paddingBottom: spacing.s5,
     borderBottomWidth: 1,
     borderBottomColor: colors.paper.rule,
   },
   headerAction: {
-    paddingVertical: spacing.s2,
-    paddingHorizontal: spacing.s2,
+    paddingVertical: spacing.s3,
+    paddingHorizontal: spacing.s3,
   },
   headerActionDisabled: {
     opacity: 0.4,
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   composerBody: {
     flex: 1,
     paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.s5,
+    paddingTop: spacing.section,
   },
   composerInput: {
     flex: 1,

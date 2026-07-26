@@ -167,15 +167,15 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.section * 2,
   },
   header: {
-    paddingTop: spacing.s2,
-    paddingBottom: spacing.s5,
+    paddingTop: spacing.s3,
+    paddingBottom: spacing.section,
   },
   back: {
-    paddingVertical: spacing.s2,
+    paddingVertical: spacing.s3,
     alignSelf: 'flex-start',
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   backLabel: {
     color: colors.instrument.textDim,
@@ -192,10 +192,10 @@ const styles = StyleSheet.create({
     lineHeight: typography.caption.lineHeight,
     letterSpacing: typography.caption.letterSpacing,
     textTransform: typography.caption.textTransform,
-    marginBottom: spacing.s3,
+    marginBottom: spacing.s4,
   },
   spaced: {
-    marginTop: spacing.section,
+    marginTop: spacing.hero,
   },
   input: {
     color: colors.instrument.text,
@@ -204,13 +204,13 @@ const styles = StyleSheet.create({
     letterSpacing: typography.data.letterSpacing,
     borderBottomWidth: 1,
     borderBottomColor: colors.instrument.border,
-    paddingVertical: spacing.s3,
+    paddingVertical: spacing.s4,
   },
   secondaryAction: {
-    marginTop: spacing.s4,
+    marginTop: spacing.s5,
     alignSelf: 'flex-start',
-    paddingVertical: spacing.s3,
-    paddingHorizontal: spacing.s5,
+    paddingVertical: spacing.s4,
+    paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
     borderWidth: 1,
     borderColor: colors.instrument.border,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     lineHeight: typography.body.lineHeight,
   },
   row: {
-    paddingVertical: spacing.s5,
+    paddingVertical: spacing.s6,
     borderTopWidth: 1,
     borderTopColor: colors.instrument.border,
   },

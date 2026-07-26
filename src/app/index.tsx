@@ -11,28 +11,30 @@ import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * The Helm — home. DESIGN §6.
  *
- * The ring occupies the upper two-thirds. Today's degree sits on a
- * `sea.800` card beneath with a single `Mark done` action. Season
- * coordinates read as data in the corner (a quiet echo of what the
- * ring centre already carries). The chart / log nav row appears when
- * the screen is scrolled — no tab bar competing with the ring.
+ * The ring occupies the upper two-thirds with generous breathing room —
+ * this is the app's signature object, and the surface has to earn its
+ * hero status. Today's degree sits on a `sea.800` card beneath with a
+ * single `Mark done` action. Season coordinates read as data in the
+ * corner (a quiet echo of what the ring centre already carries). The
+ * chart / log / share / settings nav sits below the fold in a small
+ * row — no tab bar competing with the ring.
  *
  * First-run redirects to onboarding; missing pieces along the way
  * bounce back so a user who quit mid-flow lands on the right step.
  *
- * The needle points at a derived bearing that turns each time a
- * degree is completed — the "one satisfying moment" the app affords
- * itself (DESIGN §5). Bearing is a deterministic function of the
- * count of completed degrees so it survives restarts and reads the
- * same on every render, matching how a compass would.
+ * The needle points at a derived bearing that turns each time a degree
+ * is completed — the "one satisfying moment" the app affords itself
+ * (DESIGN §5). Bearing is a deterministic function of the count of
+ * completed degrees so it survives restarts and reads the same on
+ * every render, matching how a compass would.
  */
 
-const RING_SIZE = 320;
+const RING_SIZE = 300;
 const BEARING_STEP_DEG = 24;
 
 const SEASON_LABEL: Record<Season, string> = {
@@ -162,6 +164,7 @@ export default function Home() {
         <View style={styles.card}>
           {hasDegree ? (
             <>
+              <Text style={styles.cardEyebrow}>Today</Text>
               <Text style={styles.degreeText}>{today.action}</Text>
               {isCompleted ? (
                 <Text style={styles.doneNote}>Marked done.</Text>
@@ -177,7 +180,7 @@ export default function Home() {
             </>
           ) : (
             <>
-              <Text style={styles.help}>Today&apos;s one degree.</Text>
+              <Text style={styles.cardEyebrow}>Today&apos;s one degree</Text>
               <TextInput
                 value={composerText}
                 onChangeText={setComposerText}
@@ -215,26 +218,10 @@ export default function Home() {
         </View>
 
         <View style={styles.navRow}>
-          <Link href="/chart" asChild>
-            <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.actionPressed]}>
-              <Text style={styles.navLabel}>Chart</Text>
-            </Pressable>
-          </Link>
-          <Link href="/log" asChild>
-            <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.actionPressed]}>
-              <Text style={styles.navLabel}>Log</Text>
-            </Pressable>
-          </Link>
-          <Link href="/share" asChild>
-            <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.actionPressed]}>
-              <Text style={styles.navLabel}>Share</Text>
-            </Pressable>
-          </Link>
-          <Link href="/settings" asChild>
-            <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.actionPressed]}>
-              <Text style={styles.navLabel}>Settings</Text>
-            </Pressable>
-          </Link>
+          <NavItem href="/chart" label="Chart" />
+          <NavItem href="/log" label="Log" />
+          <NavItem href="/share" label="Share" />
+          <NavItem href="/settings" label="Settings" />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -264,6 +251,22 @@ function HeadingChip({
   );
 }
 
+function NavItem({
+  href,
+  label,
+}: {
+  href: '/chart' | '/log' | '/share' | '/settings';
+  label: string;
+}) {
+  return (
+    <Link href={href} asChild>
+      <Pressable style={({ pressed }) => [styles.navLink, pressed && styles.actionPressed]}>
+        <Text style={styles.navLabel}>{label}</Text>
+      </Pressable>
+    </Link>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -271,7 +274,7 @@ const styles = StyleSheet.create({
   },
   corner: {
     position: 'absolute',
-    top: spacing.section,
+    top: spacing.hero,
     left: spacing.gutter,
     zIndex: 2,
   },
@@ -287,7 +290,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.section * 2,
   },
   ringWrap: {
-    marginTop: spacing.section * 2,
+    marginTop: spacing.hero * 2,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
@@ -299,52 +302,55 @@ const styles = StyleSheet.create({
     height: RING_SIZE,
   },
   card: {
-    marginTop: spacing.section,
+    marginTop: spacing.hero,
     marginHorizontal: spacing.gutter,
-    padding: spacing.s5,
+    padding: spacing.s6,
     backgroundColor: colors.instrument.surface,
     borderRadius: radii.card,
+    borderWidth: 1,
+    borderColor: accents.brassHairline,
   },
-  help: {
+  cardEyebrow: {
     color: colors.instrument.textDim,
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
     letterSpacing: typography.caption.letterSpacing,
     textTransform: typography.caption.textTransform,
+    marginBottom: spacing.s3,
   },
   degreeText: {
     color: colors.instrument.text,
-    fontFamily: typography.bodyStrong.family,
-    fontSize: typography.bodyStrong.fontSize,
-    lineHeight: typography.bodyStrong.lineHeight,
+    fontFamily: typography.title.family,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
   },
   composer: {
     color: colors.instrument.text,
     fontFamily: typography.body.family,
-    fontSize: typography.body.fontSize,
-    lineHeight: typography.body.lineHeight,
+    fontSize: 19,
+    lineHeight: 28,
     borderBottomWidth: 1,
     borderBottomColor: colors.instrument.border,
-    paddingVertical: spacing.s3,
-    marginTop: spacing.s3,
-    minHeight: 60,
+    paddingVertical: spacing.s4,
+    marginTop: spacing.s2,
+    minHeight: 72,
   },
   headingPicker: {
-    marginTop: spacing.s4,
+    marginTop: spacing.s5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.s2,
   },
   chip: {
-    paddingHorizontal: spacing.s3,
+    paddingHorizontal: spacing.s4,
     paddingVertical: spacing.s2,
     borderRadius: radii.input,
     borderWidth: 1,
     borderColor: colors.instrument.border,
   },
   chipActive: {
-    borderColor: colors.instrument.text,
+    borderColor: accents.brass,
   },
   chipLabel: {
     color: colors.instrument.textDim,
@@ -355,28 +361,27 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   chipLabelActive: {
-    color: colors.instrument.text,
+    color: accents.brass,
   },
   action: {
-    marginTop: spacing.s5,
+    marginTop: spacing.s6,
     alignItems: 'center',
-    paddingVertical: spacing.s3,
+    paddingVertical: spacing.s4,
     borderRadius: radii.input,
-    borderWidth: 1,
-    borderColor: colors.instrument.border,
+    backgroundColor: accents.brass,
   },
   actionPressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   actionLabel: {
-    color: colors.instrument.text,
+    color: colors.instrument.background,
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
   },
   doneNote: {
-    marginTop: spacing.s3,
-    color: colors.instrument.textDim,
+    marginTop: spacing.s4,
+    color: accents.brass,
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -384,13 +389,14 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   navRow: {
-    marginTop: spacing.section * 2,
+    marginTop: spacing.hero,
     paddingHorizontal: spacing.gutter,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   navLink: {
-    paddingVertical: spacing.s2,
+    paddingVertical: spacing.s3,
+    paddingHorizontal: spacing.s2,
   },
   navLabel: {
     color: colors.instrument.text,

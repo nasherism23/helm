@@ -110,8 +110,16 @@ export const spacing = {
   s6: 24,
   s8: 32,
   s10: 40,
+  s12: 48,
+  s16: 64,
+  s20: 80,
   gutter: 24,
   section: 32,
+  // "Hero" is the outer breathing room for the app's signature moments —
+  // the ring at the top of home, the counter number on the reveal, the
+  // North Star input in onboarding. Read as DESIGN §7's `section` stretched
+  // to the "instrument on a page, not a screenshot of a form" scale.
+  hero: 56,
 } as const;
 
 export type Spacing = keyof typeof spacing;
