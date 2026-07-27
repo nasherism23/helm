@@ -15,9 +15,11 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
  *
  * Plain list, no icons. Includes daily prompt time editing, `Export
  * your log` (a JSON snapshot of every table sent through the share
- * sheet), and `Delete everything` — rendered in `fog`, not red,
- * because this app has no red and drift is weather, not an error.
- * The destructive action confirms in plain words, not a scary modal.
+ * sheet), and `Delete everything` — rendered in `coral.400`, not red,
+ * because this app has no red anywhere; coral gives the action the
+ * warmth of "care needed" without the alarm of red. Confirms in plain
+ * warm words on the native Alert with the default (non-destructive)
+ * button style so iOS doesn't repaint it red on our behalf.
  */
 
 export default function Settings() {
@@ -94,7 +96,9 @@ export default function Settings() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
-          style: 'destructive',
+          // 'default' rather than 'destructive' so iOS doesn't repaint
+          // this button red — Helm has no red anywhere (DESIGN §9).
+          style: 'default',
           onPress: async () => {
             const db = await openDb();
             await db.deleteAll();
@@ -211,7 +215,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingVertical: spacing.s4,
     paddingHorizontal: spacing.s6,
-    borderRadius: radii.input,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.sea[200],
   },
@@ -233,7 +237,9 @@ const styles = StyleSheet.create({
     lineHeight: typography.bodyStrong.lineHeight,
   },
   destructive: {
-    color: colors.drift[300],
+    // DESIGN §6: destructive action in drift/coral, never red. Coral
+    // gives the action just enough warmth to signal "care needed."
+    color: colors.coral[400],
   },
   rowHint: {
     marginTop: spacing.s1,
