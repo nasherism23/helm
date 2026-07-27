@@ -1,7 +1,9 @@
 # AGENTS.md — Helm
 
-> AI-assisted memento mori + intentional living app. Nautical theme. Working title: **Helm**.
-> One-line pitch: *Helm computes your remaining seasons from your own life — then turns the life you want into one small course correction per day.*
+> AI-assisted intentional-living app. Bright, hopeful, nautical. Working title: **Helm**.
+> One-line pitch: *Helm shows you the seasons ahead as a horizon to sail toward — then turns the life you want into one small heading-correction a day.*
+>
+> **Mood note (governs everything visual):** bright Caribbean daylight — sea-glass, white, warm sand, gold sun. The counter is a *horizon you're sailing toward*, not a clock counting down. Hopeful and energizing, never solemn, dark, or heavy. `DESIGN.md` §0 is the source of truth on feeling; read it first.
 
 ---
 
@@ -9,14 +11,14 @@
 
 Helm has two layers:
 
-1. **The Counter (free, on-device, zero API cost)** — Stark, beautiful visualization of remaining time: summers left, seasons left, estimated weekends before kids turn 18. This is the viral hook and the share-card engine.
-2. **The First Mate (paid, AI-powered)** — User writes their North Star (the life they want) once. AI breaks it into 3–4 **Headings** (life domains) and generates one atomic daily action (**One Degree**) that takes ≤5 minutes. Weekly, AI reads the captain's log and reflects patterns back.
+1. **The Counter (free, on-device, zero API cost)** — A bright, beautiful visualization of the seasons ahead: summers, seasons, estimated weekends before kids turn 18 — shown as a horizon to sail toward. This is the viral hook and the share-card engine.
+2. **The First Mate (paid, AI-powered)** — User names their North Star (the life they want) once. AI shapes it into 3–4 **Headings** (life domains) and generates one atomic daily action (**One Degree**) that takes ≤5 minutes, personalized and adapting to their log. Weekly, AI reads the captain's log and reflects patterns back.
 
 ### Non-negotiable product principles
 - **No streaks. No shame. No gamification.** Missed days are "drift," and the app responds with one gentle course correction, never a broken chain.
 - **Free tier must be genuinely useful standalone** — it is the marketing engine.
-- **The paid wall is effort, not features**: free users can write their own daily actions manually; paid users have the AI do it.
-- Tone throughout: calm, weighty, warm. Think ship's log, not productivity dashboard.
+- **The daily degree is never an empty box.** Free users get a suggested action from a curated in-app library, matched to their headings — they accept it or swap it, they never face a blank field. The paid wall is *personalization and effort removed*: the AI generates a degree tuned to the user's own context and log, rather than picking from a fixed set. Free feels complete; paid feels bespoke.
+- Tone throughout: bright, hopeful, warm, encouraging — sunlight and forward motion, never solemn or heavy. Think morning on the water, not a productivity dashboard and not a mortality clock.
 
 ---
 
@@ -68,10 +70,19 @@ headings (
 degrees (                                -- daily atomic actions
   id uuid pk, user_id uuid fk, heading_id uuid fk,
   action text not null,                  -- "Text the realtor one question"
-  source text check (source in ('ai','manual')),
+  source text check (source in ('ai','curated','manual')),  -- curated = from the free library
   assigned_date date not null,
   completed_at timestamptz,              -- null = not done; no failure states
   unique (user_id, assigned_date)
+)
+
+-- curated action library (ships with the app, free tier; not user data)
+-- Stored in-app (bundled JSON/seed), not per-user. Tagged so the app can
+-- match a good default action to the user's headings without any AI call.
+curated_actions (
+  id text pk,
+  action text not null,                  -- ≤5-min, concrete, physical, in-voice
+  tags text[]                            -- heading domains it fits (e.g. 'water','family','work','health')
 )
 
 log_entries (                            -- captain's log
@@ -114,29 +125,36 @@ Input: the week's log entries + degree history. Output: short prose reflection (
 - Free users: 1 lifetime `generate-headings` call (the onboarding taste), then wall.
 - Log all token usage to a `usage` table; alert if any user exceeds $0.50/month.
 
+### Curated actions (free tier, no API — the "never an empty box" engine)
+- A bundled library (~40+ to start) of concrete, ≤5-minute, physically-startable actions written in the app's voice, each tagged by heading domain.
+- On the home screen, the free app surfaces one suggested degree matched to the user's active headings (simple tag match + rotation so it doesn't repeat). User taps **Use this**, **Pick another** (cycles the library), or **Write your own**.
+- This is what makes the free experience feel complete. The paid `generate-degree` upgrade swaps this curated pick for an AI action tuned to the user's real context and log — same slot, better fill. Keep the seam clean so the AI simply overrides the source.
+
 ---
 
 ## 5. Screens (MVP)
 
-1. **The Helm (home)** — Animated compass rose. Today's One Degree front and center. Seasons counter in corner as coordinates ("Summer 43 of ~75"). Tap the degree → mark done → needle visibly turns.
-2. **Onboarding** — Birthdate → the counter reveal (this moment must land hard; slow, cinematic) → optional kids' ages → "weekends left" reveal → write North Star → AI generates headings (the free taste) → paywall shows *after* the magic.
-3. **The Chart** — North Star + headings; degree history plotted as small course corrections along a route line.
-4. **Captain's Log** — Plain text entries, newest first. Weekly reflection appears as a distinct "First Mate" entry (paid).
-5. **Share Card** — Compass rose + "X summers left" or "Steering toward: [north star]" over navy/brass. One tap to save/share. Free tier feature, watermarked "Helm" subtly.
+1. **The Helm (home)** — The season ring (bright daylight compass) is the hero, big ordinal at its center. Today's One Degree sits below as a *suggested* action (curated free / AI paid), never a blank field: Use this / Pick another / Write your own. Mark done → needle glides. See DESIGN.md §6.
+2. **Onboarding** — Birthdate (natural M/D/Y picker) → the counter reveal (bright, hopeful, lands as *possibility*) → optional kids' ages → "weekends ahead" reveal → name North Star → suggested headings the user confirms/edits (tap, don't type) → paywall *after* the magic.
+3. **The Chart** — North Star + headings; degree history as a bright course line toward the next step.
+4. **Captain's Log** — The calmer warm (`sand`) surface. Plain entries, newest first. Weekly reflection appears as a distinct "First Mate" entry (paid).
+5. **Share Card** — Season ring + ordinal + North Star line over bright sun-on-water ground. One tap to save/share. Free tier, subtle "Helm" wordmark. The distribution engine — must look like *a dream posted*, not a stat.
 6. **Settings** — Prompt time, life expectancy, kids, subscription management, export data (JSON), delete everything.
 
 ---
 
 ## 6. Design System
 
-**Full spec lives in `DESIGN.md` — it is authoritative on anything visual. Summary:**
+**Full spec lives in `DESIGN.md` — it is authoritative on anything visual. Read §0 (feeling) and §11 (taste layer) before any UI work. Summary:**
 
-- **Two materials:** Instrument (navy/brass/glass) for navigation surfaces, Paper (chart stock/ink) for the Captain's Log. Not a theme toggle — a meaningful material change.
-- **Palette:** `sea.900` `#06121F`, `sea.800` `#0A1828`, chart paper `#F2EADA`, brass `#C9A227` (needle only), chart-magenta `#D6337E` (marks *now* only), fog `#5B7A8C` for drift. **No red anywhere in the product.**
-- **Type:** Bodoni Moda (display + numerals, engraved-instrument feel), Karla (body/UI), IBM Plex Mono (coordinates and data). All via expo-google-fonts.
-- **Signature element:** the Season Ring — the compass bezel *is* the counter, one tick per season, current season in brass. Build this first.
-- **Motion:** damped, physical, no bounce. Reduced motion loses drama and nothing else.
-- The counter reveal and the share card are the two highest-craft surfaces in the app. Spend disproportionate effort there.
+- **Mood:** bright Caribbean daylight — sea-glass, white, warm sand, gold sun. One bright airy world lit by the sun. Depth comes from *light and space*, never darkness. No dark/night mode. Nothing solemn.
+- **Palette:** `sky.50` `#F4FBFC` ground, `foam.0` white cards, sea-glass `sea.100–600` (turquoise, the world), `sun.500` `#F4A924` (gold — the one hero accent: current season, needle, today), `sand.100` `#FBF6EC` (calmer Log surface), `drift.300` for off-track. Text is `ink.900` `#0E2A2E`, never pure black. **No red, ever.**
+- **Type:** Fraunces (warm display + numerals — hopeful, not engraved), Plus Jakarta Sans (body/UI), IBM Plex Mono (coordinates/data). All via expo-google-fonts.
+- **Signature element:** the Season Ring — the compass bezel *is* the counter, one tick per season, current season in gold, rendered as a bright daylight instrument. Build this first, make it beautiful.
+- **Taste layer (§11), non-negotiable:** one dramatically-sized hero per screen; accent on only a few elements; generous air; dramatic type hierarchy; tap-don't-type; depth through light; the compass is a real instrument, not an icon; steal a reference's bones (structure) never its skin (palette/mood).
+- **Motion:** light, buoyant, gliding — a boat under sail, not a needle in oil. Reduced motion loses drama and nothing else.
+- The counter reveal and the share card are the two highest-craft surfaces. Spend disproportionate effort there.
+- **Standard to hold:** world-class or it's not done. The test — does the screen feel like a bright hopeful morning on the water, one clear thing to look at, room to breathe? If it feels heavy, busy, flat, cramped, or solemn, it's not done regardless of whether the code is correct.
 
 ---
 
@@ -171,8 +189,8 @@ Do not start Phase 3 until Phase 1's share card has been posted publicly and the
 - TypeScript strict mode. No `any` without a comment justifying it.
 - Plan-first mode for anything touching payments, auth, or RLS; build-and-see is fine for UI.
 - Money/subscription state comes from RevenueCat entitlements only — never infer paid status from local flags.
-- All user data exportable and deletable (Settings). This is a mortality app; treat the data with the gravity the subject deserves.
-- Copy voice: second person, plain, unhurried. Banned words: "crush," "hack," "optimize," "grind," "level up."
-- All counter copy must be original and personalized ("You are in summer 43," "You may have ~900 weekends left with her") — never quote or paraphrase film/book framings of the mortality-count idea. The user's own math is the voice.
+- All user data exportable and deletable (Settings). This is deeply personal data; treat it with care and respect.
+- Copy voice: second person, warm, hopeful, encouraging — sunlight and forward motion, never solemn or heavy, never a hype coach. Banned words: "crush," "hack," "optimize," "grind," "level up," plus any funereal/mortality-clock framing. Frame time as *ahead* ("42 summers ahead"), not running out.
+- All counter copy must be original and personalized ("You're in summer 43," "~900 weekends ahead with her") — never quote or paraphrase film/book framings of the seasons-remaining idea. The user's own math is the voice.
 - Commit style: conventional commits. Small PRs per phase milestone.
 - Before claiming any feature done: run it, read the real output/screen, verify the artifact — not just the code.
