@@ -19,25 +19,24 @@ import { useHelmFonts } from '@/theme/fonts';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
- * Captain's Log — DESIGN §6, the app's one Paper surface.
+ * Captain's Log — DESIGN §6. The one calmer surface in the app.
  *
- * Full paper: `chart.100` ground, `ink` body, hairline `chart.200`
- * dividers, dates in mono at `ink.dim`. No cards, no bubbles, no
- * avatars — just entries down the page.
- *
- * The `Write in the log` button opens a full-bleed paper composer as
- * a modal. Auto-focused on open, keyboard-avoiding, dismisses on
- * Cancel or after Save. The stream underneath refreshes on save.
+ * `sand.100` warm ground — a quiet cove rather than the open bright
+ * water of the rest of the app, but still in daylight, not below deck.
+ * Entries flow down the page separated by hairline `sand.200` dividers,
+ * dates in mono at `ink.500`, no cards, no bubbles, no avatars. The
+ * `Write in the log` button opens a full-bleed composer as a modal:
+ * auto-focused on open, keyboard-avoiding, dismisses on Cancel or Save.
+ * The stream underneath refreshes on save.
  *
  * Weekly First Mate reflections (paid, later) sit in the same stream
- * marked only by a small magenta rule at the left edge. That branch
- * lives here (`isFirstMate`) so when Arc 3 wires up the paid path
- * the log stays the entry point rather than growing a second screen.
+ * marked only by a small `sun.500` rule at the left edge. That branch
+ * lives here (`isFirstMate`) so when the paid path wires up the log
+ * stays the entry point rather than growing a second screen.
  *
- * The screen transition into and out of this route uses the 400ms
- * material cross-dissolve configured in `_layout.tsx` — this is the
- * one animation §5 lets us make noticeable, because the material
- * change carries meaning.
+ * The route transition uses the slightly longer `motion.logSettle`
+ * (~350ms) configured in `_layout.tsx` — a gentle settle into the
+ * calmer surface, not a day→night flip.
  */
 
 export default function Log() {
@@ -255,15 +254,16 @@ const styles = StyleSheet.create({
   },
   openComposer: {
     marginBottom: spacing.hero,
-    paddingVertical: spacing.s6,
+    paddingVertical: spacing.s5,
     paddingHorizontal: spacing.s6,
-    borderRadius: radii.input,
-    backgroundColor: colors.ink[900],
+    borderRadius: radii.pill,
+    backgroundColor: colors.sun[500],
     alignSelf: 'stretch',
     alignItems: 'center',
   },
   openComposerLabel: {
-    color: colors.sand[100],
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
