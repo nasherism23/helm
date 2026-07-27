@@ -9,7 +9,6 @@ import { suggestForToday, tagsForHeading } from '@/lib/curated/match';
 import { openDb } from '@/lib/db';
 import type { Degree, Heading, NorthStar, Profile } from '@/lib/db/types';
 import { lastCompletedFromDegrees, refreshSchedule } from '@/lib/notifications/scheduler';
-import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
 import { useHelmFonts } from '@/theme/fonts';
@@ -18,32 +17,22 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
 /**
  * The Helm — home. DESIGN §6.
  *
+ * The ring is the single hero, upper two-thirds. Below, a clean white
+ * card carries today's One Degree in `bodyStrong` with one sun-gold
+ * primary action — the daily catch-the-wind moment (§5). The nav row
+ * sits quietly beneath; no tab bar competes with the ring.
+ *
  * When today's degree is unset, home surfaces a curated suggestion so
  * the "One Degree" is never an empty box: the app shows the best-fit
  * action for the user's headings + today's date, with three next
  * steps — `Use this`, `Pick another` (opens the curated library
  * sheet), or `Write your own` (falls back to the manual composer).
- * The paid First Mate (Arc 3) will layer AI generation over the same
- * shape and fall back to the curated pool when the API is unreachable.
- *
- * When today's degree is set, home shows it plainly with `Mark done`
- * — one action, brass, one satisfying moment (DESIGN §5). Marking
- * done turns the needle.
- *
- * Season coordinates read as data in the corner. The nav row (Chart,
- * Log, Share, Settings) sits below the fold — no tab bar competing
- * with the ring.
+ * The paid First Mate will layer AI generation over the same shape and
+ * fall back to the curated pool when the API is unreachable.
  */
 
 const RING_SIZE = 300;
 const BEARING_STEP_DEG = 24;
-
-const SEASON_LABEL: Record<Season, string> = {
-  spring: 'SPRING',
-  summer: 'SUMMER',
-  fall: 'FALL',
-  winter: 'WINTER',
-};
 
 type HomeState = {
   profile: Profile;
@@ -122,7 +111,6 @@ export default function Home() {
 
   const { profile, northStar, today, completedCount, headings } = state;
   const now = new Date();
-  const { season, ordinal } = currentSeasonOrdinal(profile.birthdate, now);
   const bearing = (completedCount * BEARING_STEP_DEG) % 360;
 
   const saveDegreeFromText = async (text: string, headingId: number | null) => {
@@ -174,11 +162,6 @@ export default function Home() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.corner} pointerEvents="none">
-        <Text style={styles.coordinates}>
-          {SEASON_LABEL[season]} {ordinal} / {profile.lifeExpectancy}
-        </Text>
-      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.ringWrap}>
           <SeasonRing
@@ -422,25 +405,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.sky[50],
   },
-  corner: {
-    position: 'absolute',
-    top: spacing.hero,
-    left: spacing.gutter,
-    zIndex: 2,
-  },
-  coordinates: {
-    color: colors.ink[500],
-    fontFamily: typography.data.family,
-    fontSize: typography.data.fontSize,
-    lineHeight: typography.data.lineHeight,
-    letterSpacing: typography.data.letterSpacing,
-    textTransform: typography.data.textTransform,
-  },
   content: {
     paddingBottom: spacing.section * 2,
   },
   ringWrap: {
-    marginTop: spacing.hero * 2,
+    marginTop: spacing.hero,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
@@ -454,11 +423,15 @@ const styles = StyleSheet.create({
   card: {
     marginTop: spacing.hero,
     marginHorizontal: spacing.gutter,
-    padding: spacing.s6,
+    padding: spacing.s8,
     backgroundColor: colors.foam[0],
     borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: colors.sea[400],
+    // Soft warm daylight lift, not a dark drop shadow (DESIGN §7).
+    shadowColor: colors.ink[900],
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 2,
   },
   cardEyebrow: {
     color: colors.ink[500],
@@ -471,9 +444,9 @@ const styles = StyleSheet.create({
   },
   degreeText: {
     color: colors.ink[900],
-    fontFamily: typography.title.family,
-    fontSize: typography.title.fontSize,
-    lineHeight: typography.title.lineHeight,
+    fontFamily: typography.bodyStrong.family,
+    fontSize: typography.bodyStrong.fontSize,
+    lineHeight: typography.bodyStrong.lineHeight,
   },
   composer: {
     color: colors.ink[900],
@@ -522,14 +495,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.s4,
     paddingHorizontal: spacing.s6,
-    borderRadius: radii.input,
+    borderRadius: radii.pill,
     backgroundColor: colors.sun[500],
   },
   primaryInRow: {
     flex: 1,
   },
   primaryLabel: {
-    color: colors.sky[50],
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
@@ -538,7 +512,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.s4,
     paddingHorizontal: spacing.s6,
-    borderRadius: radii.input,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.sea[200],
     flex: 1,
