@@ -19,7 +19,7 @@ import { colors, effects, radii, spacing, typography } from '@/theme/tokens';
  * inline spinner shown inside a modal sheet with a Done control. Both
  * routes converge on the same `onPick(date)` callback so state
  * management stays flat. A tap on the field opens the picker; the
- * field itself reads as an engraved date in mono.
+ * field itself reads as a data value in mono.
  *
  * On submit, the profile is written locally before the reveal so
  * refresh from any point can recover it, then params are handed to
@@ -176,7 +176,7 @@ export default function OnboardingBirthdate() {
                 minimumDate={new Date(MIN_YEAR, 0, 1)}
                 onChange={onIosChange}
                 textColor={colors.ink[900]}
-                themeVariant="dark"
+                themeVariant="light"
               />
             </View>
           </View>
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
   action: {
     backgroundColor: colors.sun[500],
-    borderRadius: radii.input,
+    borderRadius: radii.pill,
     paddingVertical: spacing.s5,
     alignItems: 'center',
   },
@@ -258,7 +258,8 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   actionLabel: {
-    color: colors.sky[50],
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,

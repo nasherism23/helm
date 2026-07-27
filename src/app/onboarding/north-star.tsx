@@ -10,11 +10,12 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
 /**
  * Onboarding step 3 — the North Star.
  *
- * This is the app's first Paper surface. The material change is
- * deliberate: you are writing, not reading, so the ground shifts
- * from sea to chart stock (DESIGN §1). The transition between the
- * reveal and this screen is a 400ms cross-dissolve per §5, configured
- * at the stack level in `_layout.tsx`.
+ * A calm, inviting input on the bright ground — you're naming your
+ * dream (DESIGN §6). This is one of the few places where an open text
+ * field is right: the North Star is uniquely personal and can't be
+ * suggested from a chip list without cheapening it. The placeholder
+ * shows form, not content, so the user still has an example to pattern
+ * against rather than a blank void (§11.5 spirit).
  *
  * Only one North Star exists at a time locally; `northStar.set()`
  * updates the current one and preserves the original `created_at`.
@@ -76,7 +77,7 @@ export default function OnboardingNorthStar() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.sand[100],
+    backgroundColor: colors.sky[50],
     paddingHorizontal: spacing.gutter,
     paddingBottom: spacing.hero,
     justifyContent: 'space-between',
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 30,
     borderBottomWidth: 1,
-    borderBottomColor: colors.sand[200],
+    borderBottomColor: colors.sea[200],
     paddingVertical: spacing.s4,
     marginTop: spacing.hero,
     minHeight: 96,
@@ -116,8 +117,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.s6,
   },
   action: {
-    backgroundColor: colors.ink[900],
-    borderRadius: radii.input,
+    backgroundColor: colors.sun[500],
+    borderRadius: radii.pill,
     paddingVertical: spacing.s5,
     alignItems: 'center',
   },
@@ -125,7 +126,8 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   actionLabel: {
-    color: colors.sand[100],
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
