@@ -83,7 +83,16 @@ export default function Reveal() {
 
   const advance = () => {
     if (!canDismiss) return;
-    router.replace('/onboarding/north-star');
+    // Kids screen receives the parent params so it can re-upsert the
+    // profile without wiping birthdate/lifeExpectancy that the birthdate
+    // step just wrote.
+    router.replace({
+      pathname: '/onboarding/kids',
+      params: {
+        birthdate: String(birthdate.getTime()),
+        lifeExpectancy: String(validSpan),
+      },
+    });
   };
 
   return (
