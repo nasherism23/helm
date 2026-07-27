@@ -46,6 +46,13 @@ const colors = {
     textDim: '#6B5F45',
     today: '#B01C5E',
   },
+  // First token of the bright-daylight palette from DESIGN.md §1. Landed
+  // ahead of the full palette migration so `app.config.js` can name the
+  // Android adaptive-icon background instead of hard-coding hex. The rest
+  // of `sky`/`sea`/`foam`/`sun`/`ink` arrives with the palette migration.
+  sky: {
+    50: '#F4FBFC',
+  },
 };
 
 const accents = {

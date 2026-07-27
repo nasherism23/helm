@@ -20,6 +20,9 @@ export declare const colors: {
     readonly textDim: '#6B5F45';
     readonly today: '#B01C5E';
   };
+  readonly sky: {
+    readonly 50: '#F4FBFC';
+  };
 };
 
 export declare const accents: {

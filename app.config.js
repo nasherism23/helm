@@ -39,16 +39,14 @@ const config = {
   userInterfaceStyle: 'dark',
   ios: {
     bundleIdentifier: 'com.nashstudios.helm',
-    icon: './assets/expo.icon',
+    icon: './assets/images/icon.png',
     supportsTablet: false,
   },
   android: {
     package: 'com.nashstudios.helm',
     adaptiveIcon: {
-      backgroundColor: colors.instrument.background,
+      backgroundColor: colors.sky[50],
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
-      monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
   },
