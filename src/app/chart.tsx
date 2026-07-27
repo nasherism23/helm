@@ -11,15 +11,14 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
 /**
  * The Chart — DESIGN §6 / AGENTS §5.
  *
- * North Star at top, headings underneath as a vertical list. Each
- * heading carries a short course-mark line — one small brass tick
- * per completed degree in that heading, laid along a thin `sea.700`
- * route. The route metaphor stays subtle; it is a bezel for the
- * marks, not a chart of its own.
+ * North Star at top in `display`. Headings sit below as a clean vertical
+ * list of white cards, each carrying a short course line — `sea.400`
+ * marks for the degrees you've already logged, then one `sun.500` mark
+ * ahead of them for the next step. A thin `sea.200` hairline runs the
+ * full width behind the marks — the water ahead, drawn in daylight.
  *
- * Free-tier writes: North Star edits route back through the
- * onboarding writing step; headings are created here with an inline
- * composer.
+ * Free-tier writes: North Star edits route back through the onboarding
+ * writing step; headings are created here with an inline composer.
  */
 
 const MAX_VISIBLE_MARKS = 20;
@@ -177,7 +176,7 @@ function HeadingRow({ row }: { row: ChartRow }) {
   const shown = Math.min(count, MAX_VISIBLE_MARKS);
   const overflow = count - shown;
   return (
-    <View style={styles.headingRow}>
+    <View style={styles.headingCard}>
       <View style={styles.headingLabelRow}>
         <Text style={styles.headingLabel}>{row.heading.label}</Text>
         <Text style={styles.headingMeta}>{count}</Text>
@@ -189,6 +188,10 @@ function HeadingRow({ row }: { row: ChartRow }) {
           {Array.from({ length: shown }).map((_, i) => (
             <View key={i} style={styles.mark} />
           ))}
+          {/* One gold mark ahead of what you've done — the next step,
+              per DESIGN §6. Always present; when nothing is logged yet
+              this is the only mark, and it reads as an invitation. */}
+          <View style={styles.nextMark} />
         </View>
       </View>
       {overflow > 0 ? <Text style={styles.overflow}>{`+${overflow} more`}</Text> : null}
@@ -267,8 +270,17 @@ const styles = StyleSheet.create({
     lineHeight: typography.body.lineHeight,
     marginBottom: spacing.s6,
   },
-  headingRow: {
-    marginBottom: spacing.hero,
+  headingCard: {
+    marginBottom: spacing.s5,
+    padding: spacing.s6,
+    backgroundColor: colors.foam[0],
+    borderRadius: radii.card,
+    // Soft warm daylight lift, not a dark drop shadow (DESIGN §7).
+    shadowColor: colors.ink[900],
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 1,
   },
   headingLabelRow: {
     flexDirection: 'row',
@@ -316,6 +328,12 @@ const styles = StyleSheet.create({
   mark: {
     width: 2,
     height: 14,
+    backgroundColor: colors.sea[400],
+  },
+  nextMark: {
+    width: 3,
+    height: 14,
+    borderRadius: 1.5,
     backgroundColor: colors.sun[500],
   },
   overflow: {
@@ -366,11 +384,12 @@ const styles = StyleSheet.create({
   primaryAction: {
     paddingVertical: spacing.s3,
     paddingHorizontal: spacing.s6,
-    borderRadius: radii.input,
+    borderRadius: radii.pill,
     backgroundColor: colors.sun[500],
   },
   primaryLabel: {
-    color: colors.sky[50],
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
