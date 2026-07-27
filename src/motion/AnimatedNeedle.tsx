@@ -12,21 +12,21 @@ import Animated, {
 import Svg, { Circle, G, Polygon } from 'react-native-svg';
 
 import { useReducedMotion } from '@/motion/useReducedMotion';
-import { colors } from '@/theme/tokens';
+import { colors, motion } from '@/theme/tokens';
 
 /**
  * The needle — DESIGN §4 signature object + §5 "one satisfying moment."
  *
- * A real marine-instrument needle silhouette rather than a bar: tapered
- * brass head, dark counterweight tail, sea.800 hub with a brass bezel
- * and a small brass centre pip. Rendered as SVG inside a reanimated
- * `Animated.View`; the whole SVG rotates as a single View so the turn
- * runs on the UI thread without redrawing paths.
+ * Clean, confident, gold-tipped. A `sun.500` pointer with an `ink.900`
+ * counterweight so the visual weight lands forward and the "gold tip"
+ * reads unmistakably. A small white hub with a thin ink ring and a
+ * `sun.500` centre pip is the mechanical pivot — a real instrument
+ * detail, restrained enough not to compete with the bright ring.
  *
- * Two-phase turn: a fast timing to a ~4° overshoot, then a spring that
- * settles to the target bearing over ~900ms total. A single soft haptic
- * fires only when the spring settles — never at first contact — so the
- * feel matches "throw, settle" rather than "click."
+ * Two-phase turn: a fast throw to a small overshoot, then a spring that
+ * settles to the target bearing over ~700ms. A single soft haptic fires
+ * only when the spring settles — never at first contact — so the feel
+ * matches "catch the wind, settle" rather than "click."
  *
  * Reduced motion snaps the angle to the target with no animation and
  * no haptic (DESIGN §5).
@@ -38,8 +38,8 @@ type Props = {
   bearing: number;
 };
 
-// Needle geometry as ratios of the ring diameter so the same shape reads
-// as engraved instrument work at any size (home 320px, share card 1080px).
+// Needle geometry as ratios of the ring diameter so the same shape scales
+// cleanly from home (320) to share card (1080).
 const RIM_PADDING_RATIO = 4 / 320;
 const NEEDLE_TIP_INSET_RATIO = 30 / 320;
 // The counterweight is shorter than the pointer so the visual weight lands
@@ -49,9 +49,9 @@ const NEEDLE_HEAD_HALF_WIDTH_RATIO = 0.028;
 const NEEDLE_TAIL_HALF_WIDTH_RATIO = 0.02;
 const HUB_OUTER_RATIO = 0.042;
 const HUB_INNER_RATIO = 0.016;
+const HUB_STROKE_RATIO = 0.006;
 
 const OVERSHOOT_DEG = 4;
-const TURN_MS = 900;
 
 export function AnimatedNeedle({ size, bearing }: Props) {
   const reduced = useReducedMotion();
@@ -71,7 +71,7 @@ export function AnimatedNeedle({ size, bearing }: Props) {
     // contact — the "click" feel we're explicitly avoiding.
     angle.value = withTiming(
       overshoot,
-      { duration: TURN_MS * 0.55, easing: Easing.out(Easing.quad) },
+      { duration: motion.needleTurn * 0.55, easing: Easing.out(Easing.quad) },
       (finished) => {
         if (!finished) return;
         angle.value = withSpring(bearing, { damping: 12, stiffness: 120, mass: 0.9 }, (settled) => {
@@ -110,20 +110,20 @@ export function AnimatedNeedle({ size, bearing }: Props) {
       <View style={StyleSheet.absoluteFill}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <G>
-            {/* Counterweight first so the brass head paints on top of it
-                at the hub join. */}
-            <Polygon points={tailPoints} fill={colors.sun[300]} />
+            {/* Counterweight first so the gold pointer paints on top of
+                it at the hub join. */}
+            <Polygon points={tailPoints} fill={colors.ink[900]} />
             <Polygon points={headPoints} fill={colors.sun[500]} />
-            {/* Hub: dark disc with a brass bezel + brass centre pip.
-                Reads as the mechanical pivot of a real needle rather
-                than a bar dropped on top of the compass. */}
+            {/* Hub: white disc with a thin ink ring and a gold centre
+                pip. Reads as the mechanical pivot of a real needle
+                rather than a bar dropped on top of the compass. */}
             <Circle
               cx={cx}
               cy={cy}
               r={hubR}
               fill={colors.foam[0]}
-              stroke={colors.sun[500]}
-              strokeWidth={size * 0.006}
+              stroke={colors.ink[900]}
+              strokeWidth={size * HUB_STROKE_RATIO}
             />
             <Circle cx={cx} cy={cy} r={hubInnerR} fill={colors.sun[500]} />
           </G>

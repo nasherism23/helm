@@ -1,6 +1,6 @@
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
-import Svg, { Circle, G, Line } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, RadialGradient, Stop } from 'react-native-svg';
 
 import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { colors, typography } from '@/theme/tokens';
@@ -10,20 +10,18 @@ import { computeRingGeometry, type Tick } from './seasonRingGeometry';
 /**
  * The signature element. See DESIGN §4.
  *
- * A compass bezel where every tick is one instance of the current season
- * across the expected span — lived ticks solid, remaining hollow, the
- * one you are living in brass. Two engraved brass hairline rings frame
- * the tick band (outer bezel + inner bezel), and every tenth tick reads
- * heavier as a decade marker so the eye can count without effort. The
- * current-season tick is brass, weight-and-length doubled, with a small
- * brass pip at its inner base — the "you are here" mark.
+ * A bright compass in sunlight — sea-glass and gold on white. One tick
+ * per year across the expected span: lived ticks solid `sea.400`, the
+ * water behind you; remaining ticks soft `sea.200`, the water ahead;
+ * the current season in `sun.500`, heavier and slightly longer — the
+ * sun on the water, the *now*. A soft radial lightness behind the
+ * ticks (foam warming toward sea) is the one gentle gradient allowed
+ * anywhere in the app.
  *
- * The centre reads `SUMMER 43 / 75` with the ordinal itself in Bodoni
- * (`display` at home scale, `counter` at share-card scale) and the labels
- * in small mono around it. Directly beneath the counter, the North Star
- * text — in `title` at home scale, `display` at share-card scale, capped
- * at two lines so a wrapping star never overflows the ring's visual bounds
- * and bleeds onto the surface beneath.
+ * At the centre: the ordinal number in `hero`, dominant; below it, the
+ * `SUMMER 43 / 75` label in `data`; and the North Star text in `display`
+ * beneath — capped at two lines so a wrapping star never overflows the
+ * ring's visual bounds and bleeds onto the surface beneath.
  *
  * The needle is not drawn here. It lives in `AnimatedNeedle` so its turn
  * runs on the UI thread as an overlay; callers compose the two.
@@ -67,38 +65,23 @@ type Props = {
 const DEFAULT_SIZE = 320;
 
 // Geometry expressed as ratios of the ring diameter so the same shape
-// reads as engraved instrument work at any size (home 320, share 1080).
+// scales cleanly from home (320) to share card (1080).
 const RIM_PADDING_RATIO = 4 / 320;
-const OUTER_BEZEL_STROKE_RATIO = 2.5 / 320;
-const INNER_BEZEL_STROKE_RATIO = 1 / 320;
-// Inner bezel sits just inside the tick length so ticks appear to hang
-// from the outer rim and rest against the inner ring — the "engraved
-// band" feel.
-const INNER_BEZEL_RADIUS_RATIO = 0.82;
-// Ticks: bolder than the wireframe version so they read as engraving.
 const THIN_TICK_LENGTH_RATIO = 14 / 320;
 const THIN_TICK_STROKE_RATIO = 1.6 / 320;
-const BRASS_LENGTH_MULTIPLIER = 1.85;
-const BRASS_STROKE_MULTIPLIER = 2.2;
-// Decade markers (every 10 years since one tick = one year): longer and
-// heavier than a thin tick, but not as heavy as the current-season tick.
-// They read as year-quantum without competing with the "you are here" mark.
-const DECADE_LENGTH_MULTIPLIER = 1.5;
-const DECADE_STROKE_MULTIPLIER = 1.6;
-// Brass pip at the inner base of the current-season tick — the "you are
-// here" dot. Sits just inside the inner bezel so it never touches ticks.
-const CURRENT_PIP_RADIUS_RATIO = 4 / 320;
-const CURRENT_PIP_INSET_RATIO = 12 / 320;
-// Number promotion: the ordinal is the object the whole app exists to show,
-// so it takes Bodoni `display` at home scale and Bodoni `counter` at share
-// scale. Labels (SUMMER, / 75) stay small mono. Threshold sits halfway
-// between the two target sizes (320 and 1080). The North Star face scales
-// on the same threshold — `display` at share-card scale, `title` at home
-// scale — so a wrapping NS never overflows the ring's visual bounds and
-// bleeds onto the surface beneath.
-const NUMBER_COUNTER_THRESHOLD = 640;
+// The current-season tick: sun.500, clearly heavier and slightly longer
+// than a rim tick per DESIGN §4. Restrained multipliers — this is a
+// bright mark on a bright ground, not a shouting brass slash.
+const CURRENT_LENGTH_MULTIPLIER = 1.5;
+const CURRENT_STROKE_MULTIPLIER = 2.5;
+// Number promotion: the ordinal is the object the whole app exists to
+// show, so it takes `hero` at share-card scale and `display` at home
+// scale. The North Star face scales on the same threshold — `display`
+// at share-card scale, `title` at home scale — so a wrapping NS never
+// overflows the ring's visual bounds and bleeds onto the surface beneath.
+const HERO_SIZE_THRESHOLD = 640;
 // North Star kept inside the horizontal safe zone so it never touches the
-// tick rim; comfortable at the smaller face used at home scale.
+// tick rim.
 const NORTH_STAR_MAX_WIDTH_RATIO = 0.62;
 
 const SEASON_LABEL: Record<Season, string> = {
@@ -124,47 +107,31 @@ export function SeasonRing({
   const cx = size / 2;
   const cy = size / 2;
   const outerR = size / 2 - size * RIM_PADDING_RATIO;
-  const innerBezelR = outerR * INNER_BEZEL_RADIUS_RATIO;
   const thinLength = size * THIN_TICK_LENGTH_RATIO;
   const thinStroke = size * THIN_TICK_STROKE_RATIO;
-  const outerBezelStroke = size * OUTER_BEZEL_STROKE_RATIO;
-  const innerBezelStroke = size * INNER_BEZEL_STROKE_RATIO;
-  const pipRadius = size * CURRENT_PIP_RADIUS_RATIO;
-  const pipInset = size * CURRENT_PIP_INSET_RATIO;
 
-  const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.hero : typography.display;
-  const northStarStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.display : typography.title;
+  const numberStyle = size >= HERO_SIZE_THRESHOLD ? typography.hero : typography.display;
+  const northStarStyle = size >= HERO_SIZE_THRESHOLD ? typography.display : typography.title;
+  const labelStyle = size >= HERO_SIZE_THRESHOLD ? styles.labelLarge : styles.label;
 
   const visibleTicks =
     revealCount === undefined
       ? geometry.ticks
       : geometry.ticks.filter((tick) => tick.index < revealCount);
 
-  const currentTick = visibleTicks.find((t) => t.kind === 'current');
-
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <Defs>
+          {/* Sun on water. DESIGN §4 explicitly permits this one radial
+              lightness behind the ring — nowhere else in the app. */}
+          <RadialGradient id="ring-sun" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0%" stopColor={colors.foam[0]} stopOpacity="1" />
+            <Stop offset="100%" stopColor={colors.sea[100]} stopOpacity="1" />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={cx} cy={cy} r={size / 2} fill="url(#ring-sun)" />
         <G>
-          {/* Engraved outer + inner bezel rings frame the tick band.
-              Brass hairline — present enough to structure, quiet enough
-              not to compete with the brass current-season tick. */}
-          <Circle
-            cx={cx}
-            cy={cy}
-            r={outerR}
-            fill="none"
-            stroke={colors.sea[400]}
-            strokeWidth={outerBezelStroke}
-          />
-          <Circle
-            cx={cx}
-            cy={cy}
-            r={innerBezelR}
-            fill="none"
-            stroke={colors.sea[400]}
-            strokeWidth={innerBezelStroke}
-          />
           {visibleTicks.map((tick) => (
             <RingTick
               key={tick.index}
@@ -176,32 +143,24 @@ export function SeasonRing({
               thinStroke={thinStroke}
             />
           ))}
-          {currentTick ? (
-            <CurrentSeasonPip
-              cx={cx}
-              cy={cy}
-              innerBezelR={innerBezelR}
-              angleDeg={currentTick.angleDeg}
-              pipRadius={pipRadius}
-              pipInset={pipInset}
-            />
-          ) : null}
         </G>
       </Svg>
       <Animated.View style={[styles.centerOverlay, centerStyle]} pointerEvents="none">
-        <Text style={[styles.counterLine, { lineHeight: numberStyle.lineHeight }]}>
-          <Text style={styles.counterLabel}>{SEASON_LABEL[season]} </Text>
-          <Text
-            style={{
+        <Text
+          style={[
+            {
               color: colors.ink[900],
               fontFamily: numberStyle.family,
               fontSize: numberStyle.fontSize,
               lineHeight: numberStyle.lineHeight,
-            }}
-          >
-            {ordinal}
-          </Text>
-          <Text style={styles.counterLabel}> / {lifeExpectancy}</Text>
+            },
+            styles.hero,
+          ]}
+        >
+          {ordinal}
+        </Text>
+        <Text style={labelStyle}>
+          {SEASON_LABEL[season]} {ordinal} / {lifeExpectancy}
         </Text>
         {geometry.pastExpectancy && pastExpectancyLabel ? (
           <Text style={styles.bonusLabel}>{pastExpectancyLabel}</Text>
@@ -239,30 +198,19 @@ type TickProps = {
 
 function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
   const isCurrent = tick.kind === 'current';
-  // Decade markers: every 10th tick reads heavier so year-quantum is
-  // legible at a glance. The ordinal index is 0-based, so index 0 marks
-  // the first year and index % 10 === 0 covers the decade edges.
-  const isDecade = !isCurrent && tick.index % 10 === 0;
 
   let length = thinLength;
   let width = thinStroke;
   let stroke: string;
-  let opacity = 1;
 
   if (isCurrent) {
-    length = thinLength * BRASS_LENGTH_MULTIPLIER;
-    width = thinStroke * BRASS_STROKE_MULTIPLIER;
+    length = thinLength * CURRENT_LENGTH_MULTIPLIER;
+    width = thinStroke * CURRENT_STROKE_MULTIPLIER;
     stroke = colors.sun[500];
-  } else if (isDecade) {
-    length = thinLength * DECADE_LENGTH_MULTIPLIER;
-    width = thinStroke * DECADE_STROKE_MULTIPLIER;
-    stroke = tick.kind === 'lived' ? colors.ink[900] : colors.ink[500];
-    opacity = tick.kind === 'remaining' ? 0.55 : 1;
   } else if (tick.kind === 'lived') {
-    stroke = colors.sea[200];
+    stroke = colors.sea[400];
   } else {
-    stroke = colors.ink[500];
-    opacity = 0.4;
+    stroke = colors.sea[200];
   }
 
   return (
@@ -272,35 +220,9 @@ function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
       x2={cx}
       y2={cy - outerR + length}
       stroke={stroke}
-      strokeOpacity={opacity}
       strokeWidth={width}
-      strokeLinecap="butt"
+      strokeLinecap={isCurrent ? 'round' : 'butt'}
       transform={`rotate(${tick.angleDeg} ${cx} ${cy})`}
-    />
-  );
-}
-
-type PipProps = {
-  cx: number;
-  cy: number;
-  innerBezelR: number;
-  angleDeg: number;
-  pipRadius: number;
-  pipInset: number;
-};
-
-function CurrentSeasonPip({ cx, cy, innerBezelR, angleDeg, pipRadius, pipInset }: PipProps) {
-  // A brass dot just inside the inner bezel, aligned with the current-
-  // season tick. Reads as an engraved "you are here" mark rather than
-  // decoration. Rendered at the top and rotated into place so the
-  // maths stays trivially readable.
-  return (
-    <Circle
-      cx={cx}
-      cy={cy - (innerBezelR - pipInset)}
-      r={pipRadius}
-      fill={colors.sun[500]}
-      transform={`rotate(${angleDeg} ${cx} ${cy})`}
     />
   );
 }
@@ -316,16 +238,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
-  counterLine: {
+  hero: {
     textAlign: 'center',
+    includeFontPadding: false,
   },
-  counterLabel: {
-    color: colors.ink[900],
+  label: {
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
     letterSpacing: typography.data.letterSpacing,
     textTransform: typography.data.textTransform,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  // Share-card scale: the mono label needs presence so it doesn't get
+  // lost under a 96pt hero number.
+  labelLarge: {
+    color: colors.ink[500],
+    fontFamily: typography.data.family,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: 20 * 0.08,
+    textTransform: typography.data.textTransform,
+    textAlign: 'center',
+    marginTop: 16,
   },
   bonusLabel: {
     color: colors.ink[500],
@@ -340,6 +277,6 @@ const styles = StyleSheet.create({
   northStar: {
     color: colors.ink[900],
     textAlign: 'center',
-    marginTop: 8,
+    marginTop: 16,
   },
 });

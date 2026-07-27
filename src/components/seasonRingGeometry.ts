@@ -28,9 +28,10 @@ export type RingGeometry = {
   ticks: Tick[];
   /**
    * True when the user has lived more instances of the current season
-   * than the expected span. The ring is full sea.700, no brass tick.
-   * Callers key the "bonus round" copy variant (DESIGN §8 voice) off
-   * this flag rather than off (ordinal > span) directly.
+   * than the expected span. The ring reads all-lived (`sea.400`) with
+   * no distinct current-season mark. Callers key the "bonus round"
+   * copy variant (DESIGN §8 voice) off this flag rather than off
+   * (ordinal > span) directly.
    */
   pastExpectancy: boolean;
 };
