@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   card: {
     width: SHARE_CARD_WIDTH,
     height: SHARE_CARD_HEIGHT,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 96,
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.section,
   },
   coordinates: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: 32,
     lineHeight: 40,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   northStar: {
     marginTop: spacing.section,
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.display.family,
     fontSize: 52,
     lineHeight: 60,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     maxWidth: SHARE_CARD_WIDTH - 240,
   },
   wordmark: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: 28,
     lineHeight: 32,

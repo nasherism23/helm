@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { openDb } from '@/lib/db';
 import type { Profile } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
-import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * Settings — DESIGN §6 / AGENTS §9.
@@ -123,7 +123,7 @@ export default function Settings() {
           value={promptTime}
           onChangeText={setPromptTime}
           placeholder="07:30"
-          placeholderTextColor={colors.instrument.textDim}
+          placeholderTextColor={colors.ink[500]}
           keyboardType="numbers-and-punctuation"
           style={styles.input}
         />
@@ -160,7 +160,7 @@ export default function Settings() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   content: {
     paddingHorizontal: spacing.gutter,
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   backLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   sectionLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -198,12 +198,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.hero,
   },
   input: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.data.family,
     fontSize: 22,
     letterSpacing: typography.data.letterSpacing,
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
     paddingVertical: spacing.s4,
   },
   secondaryAction: {
@@ -213,10 +213,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: colors.sea[200],
   },
   secondaryLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -224,27 +224,27 @@ const styles = StyleSheet.create({
   row: {
     paddingVertical: spacing.s6,
     borderTopWidth: 1,
-    borderTopColor: colors.instrument.border,
+    borderTopColor: colors.sea[200],
   },
   rowLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
   },
   destructive: {
-    color: accents.fog,
+    color: colors.drift[300],
   },
   rowHint: {
     marginTop: spacing.s1,
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
   },
   status: {
     marginTop: spacing.section,
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,

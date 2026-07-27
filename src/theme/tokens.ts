@@ -4,31 +4,25 @@
  * Rule: no raw hex or magic sizing lives outside this file. Consumers import
  * named tokens; the ESLint config blocks stray hex literals in .ts/.tsx.
  *
- * The two materials — Instrument and Paper — are modelled as separate
- * palettes, and the exported helpers force a consumer to declare which one
- * they are on before it can name a colour. See DESIGN.md §1 for why the
- * material distinction is load-bearing.
+ * Palette: daylight on open water — one bright airy world lit by the sun
+ * (DESIGN §0–2). The old "instrument in a dark cabin / paper log" material
+ * split is gone; screens name their surfaces from the shared bright palette.
  *
- * The raw hex tables live in a sibling `.js` module because `app.config.ts`
+ * The raw hex tables live in a sibling `.js` module because `app.config.js`
  * is loaded by Expo's config runtime, which can't `require` a `.ts` file.
  * See `tokens.colors.js` for the full rationale. Re-declaring with `as const`
  * here restores the narrow literal types the rest of the app relies on.
  */
 
-import { accents, colors } from './tokens.colors';
-export { accents, colors };
-
-export type Material = keyof typeof colors;
-export type InstrumentColor = keyof typeof colors.instrument;
-export type PaperColor = keyof typeof colors.paper;
-export type ColorFor<M extends Material> = keyof (typeof colors)[M];
+import { colors, effects } from './tokens.colors';
+export { colors, effects };
 
 export const fontFamily = {
-  bodoniRegular: 'BodoniModa_400Regular',
-  bodoniMedium: 'BodoniModa_500Medium',
-  karlaRegular: 'Karla_400Regular',
-  karlaMedium: 'Karla_500Medium',
-  karlaSemiBold: 'Karla_600SemiBold',
+  frauncesRegular: 'Fraunces_400Regular',
+  frauncesMedium: 'Fraunces_500Medium',
+  jakartaRegular: 'PlusJakartaSans_400Regular',
+  jakartaMedium: 'PlusJakartaSans_500Medium',
+  jakartaSemiBold: 'PlusJakartaSans_600SemiBold',
   plexMonoRegular: 'IBMPlexMono_400Regular',
 } as const;
 
@@ -46,43 +40,43 @@ export type TypeStyle = {
 };
 
 // Letter-spacing in DESIGN.md is expressed as em fractions; React Native
-// takes points. For caption (+0.06em at 13pt) and data (+0.08em at 13pt).
-const captionSpacing = 13 * 0.06;
+// takes points. Caption (+0.04em at 13pt) and data (+0.08em at 13pt).
+const captionSpacing = 13 * 0.04;
 const dataSpacing = 13 * 0.08;
 
 export const typography = {
-  counter: {
-    family: fontFamily.bodoniRegular,
-    weight: '400',
-    fontSize: 88,
-    lineHeight: 88,
+  hero: {
+    family: fontFamily.frauncesMedium,
+    weight: '500',
+    fontSize: 96,
+    lineHeight: 92,
   },
   display: {
-    family: fontFamily.bodoniRegular,
-    weight: '400',
+    family: fontFamily.frauncesMedium,
+    weight: '500',
     fontSize: 40,
     lineHeight: 46,
   },
   title: {
-    family: fontFamily.bodoniMedium,
+    family: fontFamily.frauncesMedium,
     weight: '500',
     fontSize: 24,
-    lineHeight: 32,
+    lineHeight: 30,
   },
   body: {
-    family: fontFamily.karlaRegular,
+    family: fontFamily.jakartaRegular,
     weight: '400',
     fontSize: 17,
     lineHeight: 26,
   },
   bodyStrong: {
-    family: fontFamily.karlaSemiBold,
+    family: fontFamily.jakartaSemiBold,
     weight: '600',
     fontSize: 17,
     lineHeight: 26,
   },
   caption: {
-    family: fontFamily.karlaMedium,
+    family: fontFamily.jakartaMedium,
     weight: '500',
     fontSize: 13,
     lineHeight: 18,
@@ -117,8 +111,7 @@ export const spacing = {
   section: 32,
   // "Hero" is the outer breathing room for the app's signature moments —
   // the ring at the top of home, the counter number on the reveal, the
-  // North Star input in onboarding. Read as DESIGN §7's `section` stretched
-  // to the "instrument on a page, not a screenshot of a form" scale.
+  // North Star input in onboarding. DESIGN §11: air is the premium.
   hero: 56,
 } as const;
 
@@ -126,8 +119,10 @@ export type Spacing = keyof typeof spacing;
 
 export const radii = {
   none: 0,
-  input: 2,
-  card: 4,
+  // Friendly, generous corners per DESIGN §7 — soft, not sharp.
+  input: 12,
+  card: 16,
+  pill: 9999,
   ring: 9999,
 } as const;
 
@@ -136,8 +131,8 @@ export type Radius = keyof typeof radii;
 export const motion = {
   pressed: 80,
   screenTransition: 240,
-  materialTransition: 400,
-  needleTurn: 900,
+  logSettle: 350,
+  needleTurn: 700,
   counterReveal: 2500,
 } as const;
 
@@ -145,7 +140,7 @@ export type MotionDuration = keyof typeof motion;
 
 export const tokens = {
   colors,
-  accents,
+  effects,
   fontFamily,
   typography,
   spacing,

@@ -18,9 +18,9 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
-    "@expo-google-fonts/bodoni-moda": "^0.4.1",
+    "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
-    "@expo-google-fonts/karla": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@react-native-community/datetimepicker": "9.1.0",
     "date-fns": "^4.1.0",
     "expo": "~57.0.8",

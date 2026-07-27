@@ -56,7 +56,7 @@ export default function OnboardingNorthStar() {
           value={text}
           onChangeText={setText}
           placeholder="Live near water. Be a father my kids trust."
-          placeholderTextColor={colors.paper.textDim}
+          placeholderTextColor={colors.ink[500]}
           multiline
           style={styles.input}
         />
@@ -76,7 +76,7 @@ export default function OnboardingNorthStar() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.paper.background,
+    backgroundColor: colors.sand[100],
     paddingHorizontal: spacing.gutter,
     paddingBottom: spacing.hero,
     justifyContent: 'space-between',
@@ -85,38 +85,38 @@ const styles = StyleSheet.create({
     marginTop: spacing.hero * 1.5,
   },
   prompt: {
-    color: colors.paper.text,
+    color: colors.ink[900],
     fontFamily: typography.display.family,
     fontSize: typography.display.fontSize,
     lineHeight: typography.display.lineHeight,
   },
   help: {
-    color: colors.paper.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
     marginTop: spacing.s3,
   },
   input: {
-    color: colors.paper.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: 22,
     lineHeight: 30,
     borderBottomWidth: 1,
-    borderBottomColor: colors.paper.rule,
+    borderBottomColor: colors.sand[200],
     paddingVertical: spacing.s4,
     marginTop: spacing.hero,
     minHeight: 96,
   },
   error: {
-    color: colors.paper.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
     marginTop: spacing.s6,
   },
   action: {
-    backgroundColor: colors.paper.text,
+    backgroundColor: colors.ink[900],
     borderRadius: radii.input,
     paddingVertical: spacing.s5,
     alignItems: 'center',
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   actionLabel: {
-    color: colors.paper.background,
+    color: colors.sand[100],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,

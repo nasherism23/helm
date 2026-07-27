@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
 import { useHelmFonts } from '@/theme/fonts';
-import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, effects, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * Onboarding step 1 — birthdate and life expectancy.
@@ -137,7 +137,7 @@ export default function OnboardingBirthdate() {
           value={lifeExpectancyStr}
           onChangeText={setLifeExpectancyStr}
           placeholder="75"
-          placeholderTextColor={colors.instrument.textDim}
+          placeholderTextColor={colors.ink[500]}
           keyboardType="number-pad"
           style={styles.input}
         />
@@ -175,7 +175,7 @@ export default function OnboardingBirthdate() {
                 maximumDate={today}
                 minimumDate={new Date(MIN_YEAR, 0, 1)}
                 onChange={onIosChange}
-                textColor={colors.instrument.text}
+                textColor={colors.ink[900]}
                 themeVariant="dark"
               />
             </View>
@@ -189,7 +189,7 @@ export default function OnboardingBirthdate() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
     paddingHorizontal: spacing.gutter,
     justifyContent: 'space-between',
     paddingBottom: spacing.hero,
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.hero * 1.5,
   },
   prompt: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.display.family,
     fontSize: typography.display.fontSize,
     lineHeight: typography.display.lineHeight,
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.hero,
   },
   help: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -217,39 +217,39 @@ const styles = StyleSheet.create({
     marginTop: spacing.s5,
     paddingVertical: spacing.s4,
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
   },
   dateValue: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.data.family,
     fontSize: 22,
     letterSpacing: typography.data.letterSpacing,
   },
   datePlaceholder: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: 22,
     letterSpacing: typography.data.letterSpacing,
   },
   input: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.data.family,
     fontSize: 22,
     letterSpacing: typography.data.letterSpacing,
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
     paddingVertical: spacing.s4,
     marginTop: spacing.s5,
   },
   error: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
     marginTop: spacing.s6,
   },
   action: {
-    backgroundColor: accents.brass,
+    backgroundColor: colors.sun[500],
     borderRadius: radii.input,
     paddingVertical: spacing.s5,
     alignItems: 'center',
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   actionLabel: {
-    color: colors.instrument.background,
+    color: colors.sky[50],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
@@ -266,17 +266,17 @@ const styles = StyleSheet.create({
   iosSheetBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: accents.overlay,
+    backgroundColor: effects.overlay,
   },
   iosSheet: {
-    backgroundColor: colors.instrument.surface,
+    backgroundColor: colors.foam[0],
     paddingBottom: spacing.s6,
   },
   iosSheetHeader: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
     paddingHorizontal: spacing.gutter,
     paddingVertical: spacing.s3,
   },
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.s3,
   },
   iosSheetActionLabel: {
-    color: accents.brass,
+    color: colors.sun[500],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,

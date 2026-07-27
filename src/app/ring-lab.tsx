@@ -125,7 +125,7 @@ export default function RingLab() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   content: {
     paddingVertical: spacing.section,
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     gap: spacing.s4,
   },
   label: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,

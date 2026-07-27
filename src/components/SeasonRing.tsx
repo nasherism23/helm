@@ -3,7 +3,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, G, Line } from 'react-native-svg';
 
 import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
-import { accents, colors, typography } from '@/theme/tokens';
+import { colors, typography } from '@/theme/tokens';
 
 import { computeRingGeometry, type Tick } from './seasonRingGeometry';
 
@@ -132,7 +132,7 @@ export function SeasonRing({
   const pipRadius = size * CURRENT_PIP_RADIUS_RATIO;
   const pipInset = size * CURRENT_PIP_INSET_RATIO;
 
-  const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.counter : typography.display;
+  const numberStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.hero : typography.display;
   const northStarStyle = size >= NUMBER_COUNTER_THRESHOLD ? typography.display : typography.title;
 
   const visibleTicks =
@@ -154,7 +154,7 @@ export function SeasonRing({
             cy={cy}
             r={outerR}
             fill="none"
-            stroke={accents.brassHairline}
+            stroke={colors.sea[400]}
             strokeWidth={outerBezelStroke}
           />
           <Circle
@@ -162,7 +162,7 @@ export function SeasonRing({
             cy={cy}
             r={innerBezelR}
             fill="none"
-            stroke={accents.brassHairline}
+            stroke={colors.sea[400]}
             strokeWidth={innerBezelStroke}
           />
           {visibleTicks.map((tick) => (
@@ -193,7 +193,7 @@ export function SeasonRing({
           <Text style={styles.counterLabel}>{SEASON_LABEL[season]} </Text>
           <Text
             style={{
-              color: colors.instrument.text,
+              color: colors.ink[900],
               fontFamily: numberStyle.family,
               fontSize: numberStyle.fontSize,
               lineHeight: numberStyle.lineHeight,
@@ -252,16 +252,16 @@ function RingTick({ tick, cx, cy, outerR, thinLength, thinStroke }: TickProps) {
   if (isCurrent) {
     length = thinLength * BRASS_LENGTH_MULTIPLIER;
     width = thinStroke * BRASS_STROKE_MULTIPLIER;
-    stroke = accents.brass;
+    stroke = colors.sun[500];
   } else if (isDecade) {
     length = thinLength * DECADE_LENGTH_MULTIPLIER;
     width = thinStroke * DECADE_STROKE_MULTIPLIER;
-    stroke = tick.kind === 'lived' ? colors.instrument.text : colors.instrument.textDim;
+    stroke = tick.kind === 'lived' ? colors.ink[900] : colors.ink[500];
     opacity = tick.kind === 'remaining' ? 0.55 : 1;
   } else if (tick.kind === 'lived') {
-    stroke = colors.instrument.border;
+    stroke = colors.sea[200];
   } else {
-    stroke = colors.instrument.textDim;
+    stroke = colors.ink[500];
     opacity = 0.4;
   }
 
@@ -299,7 +299,7 @@ function CurrentSeasonPip({ cx, cy, innerBezelR, angleDeg, pipRadius, pipInset }
       cx={cx}
       cy={cy - (innerBezelR - pipInset)}
       r={pipRadius}
-      fill={accents.brass}
+      fill={colors.sun[500]}
       transform={`rotate(${angleDeg} ${cx} ${cy})`}
     />
   );
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   counterLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     textTransform: typography.data.textTransform,
   },
   bonusLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   northStar: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     textAlign: 'center',
     marginTop: 8,
   },

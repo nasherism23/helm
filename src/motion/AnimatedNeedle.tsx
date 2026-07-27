@@ -12,7 +12,7 @@ import Animated, {
 import Svg, { Circle, G, Polygon } from 'react-native-svg';
 
 import { useReducedMotion } from '@/motion/useReducedMotion';
-import { accents, colors } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 /**
  * The needle — DESIGN §4 signature object + §5 "one satisfying moment."
@@ -112,8 +112,8 @@ export function AnimatedNeedle({ size, bearing }: Props) {
           <G>
             {/* Counterweight first so the brass head paints on top of it
                 at the hub join. */}
-            <Polygon points={tailPoints} fill={accents.brassDim} />
-            <Polygon points={headPoints} fill={accents.brass} />
+            <Polygon points={tailPoints} fill={colors.sun[300]} />
+            <Polygon points={headPoints} fill={colors.sun[500]} />
             {/* Hub: dark disc with a brass bezel + brass centre pip.
                 Reads as the mechanical pivot of a real needle rather
                 than a bar dropped on top of the compass. */}
@@ -121,11 +121,11 @@ export function AnimatedNeedle({ size, bearing }: Props) {
               cx={cx}
               cy={cy}
               r={hubR}
-              fill={colors.instrument.surface}
-              stroke={accents.brass}
+              fill={colors.foam[0]}
+              stroke={colors.sun[500]}
               strokeWidth={size * 0.006}
             />
-            <Circle cx={cx} cy={cy} r={hubInnerR} fill={accents.brass} />
+            <Circle cx={cx} cy={cy} r={hubInnerR} fill={colors.sun[500]} />
           </G>
         </Svg>
       </View>

@@ -5,16 +5,16 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { motion } from '@/theme/tokens';
 
 /**
- * Screen transitions per DESIGN §5. Instrument routes cross-fade at
- * 240ms; Paper routes get the material 400ms cross-dissolve — the
- * only transition allowed to be noticeable. Reduced-motion collapses
- * both to instant fades via the OS pref, which react-navigation
+ * Screen transitions per DESIGN §5. Default routes cross-fade at 240ms;
+ * the Captain's Log settles in a touch slower (~350ms) — a gentle move
+ * into the calmer sand surface, still in daylight. Reduced-motion
+ * collapses both to instant fades via the OS pref, which react-navigation
  * respects when `animation: 'fade'` is set.
  */
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -22,11 +22,7 @@ export default function RootLayout() {
           animationDuration: motion.screenTransition,
         }}
       >
-        <Stack.Screen
-          name="onboarding/north-star"
-          options={{ animationDuration: motion.materialTransition }}
-        />
-        <Stack.Screen name="log" options={{ animationDuration: motion.materialTransition }} />
+        <Stack.Screen name="log" options={{ animationDuration: motion.logSettle }} />
       </Stack>
     </SafeAreaProvider>
   );

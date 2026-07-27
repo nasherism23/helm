@@ -186,7 +186,7 @@ function Composer({
               value={text}
               onChangeText={setText}
               placeholder="Write."
-              placeholderTextColor={colors.paper.textDim}
+              placeholderTextColor={colors.ink[500]}
               multiline
               textAlignVertical="top"
               style={styles.composerInput}
@@ -229,7 +229,7 @@ const formatEntryDate = (d: Date): string => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.paper.background,
+    backgroundColor: colors.sand[100],
   },
   content: {
     paddingHorizontal: spacing.gutter,
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   backLabel: {
-    color: colors.paper.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -258,18 +258,18 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s6,
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
-    backgroundColor: colors.paper.text,
+    backgroundColor: colors.ink[900],
     alignSelf: 'stretch',
     alignItems: 'center',
   },
   openComposerLabel: {
-    color: colors.paper.background,
+    color: colors.sand[100],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
   },
   emptyBody: {
-    color: colors.paper.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   entryDivider: {
     borderTopWidth: 1,
-    borderTopColor: colors.paper.rule,
+    borderTopColor: colors.sand[200],
   },
   firstMateRule: {
     position: 'absolute',
@@ -292,10 +292,10 @@ const styles = StyleSheet.create({
     top: spacing.s5,
     bottom: spacing.s5,
     width: 2,
-    backgroundColor: colors.paper.today,
+    backgroundColor: colors.sun[500],
   },
   entryDate: {
-    color: colors.paper.textDim,
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
@@ -303,14 +303,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.s2,
   },
   entryBody: {
-    color: colors.paper.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
   },
   composerScreen: {
     flex: 1,
-    backgroundColor: colors.paper.background,
+    backgroundColor: colors.sand[100],
   },
   composerHeader: {
     flexDirection: 'row',
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.s5,
     paddingBottom: spacing.s5,
     borderBottomWidth: 1,
-    borderBottomColor: colors.paper.rule,
+    borderBottomColor: colors.sand[200],
   },
   headerAction: {
     paddingVertical: spacing.s3,
@@ -329,13 +329,13 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   headerActionLabel: {
-    color: colors.paper.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
   },
   headerActionPrimary: {
-    color: colors.paper.text,
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   },
   composerInput: {
     flex: 1,
-    color: colors.paper.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: 19,
     lineHeight: 28,

@@ -4,31 +4,38 @@
 // If a hex changes over there, mirror it here.
 
 export declare const colors: {
-  readonly instrument: {
-    readonly background: '#0D1822';
-    readonly surface: '#152331';
-    readonly border: '#26394C';
-    readonly glass: '#304E68';
-    readonly text: '#ECE7D6';
-    readonly textDim: '#A69C88';
-    readonly today: '#D6337E';
-  };
-  readonly paper: {
-    readonly background: '#F2EADA';
-    readonly rule: '#D4C6A3';
-    readonly text: '#1A1811';
-    readonly textDim: '#6B5F45';
-    readonly today: '#B01C5E';
-  };
   readonly sky: {
     readonly 50: '#F4FBFC';
   };
+  readonly foam: {
+    readonly 0: '#FFFFFF';
+  };
+  readonly sea: {
+    readonly 100: '#DBF3F2';
+    readonly 200: '#A9E4E2';
+    readonly 400: '#3FB8B2';
+    readonly 600: '#1B8A8F';
+  };
+  readonly sand: {
+    readonly 100: '#FBF6EC';
+    readonly 200: '#EFE6D4';
+  };
+  readonly ink: {
+    readonly 500: '#557074';
+    readonly 900: '#0E2A2E';
+  };
+  readonly sun: {
+    readonly 300: '#FCC65E';
+    readonly 500: '#F4A924';
+  };
+  readonly coral: {
+    readonly 400: '#F2795B';
+  };
+  readonly drift: {
+    readonly 300: '#9FB6B8';
+  };
 };
 
-export declare const accents: {
-  readonly brass: '#D4A83A';
-  readonly brassDim: '#927424';
-  readonly brassHairline: '#4A3B15';
-  readonly fog: '#5B7A8C';
-  readonly overlay: '#000000AA';
+export declare const effects: {
+  readonly overlay: '#0E2A2EAA';
 };

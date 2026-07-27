@@ -24,7 +24,7 @@
 //
 // Colours come from `tokens.colors.js` (plain CommonJS) so the
 // splash and Android adaptive-icon backgrounds stay in lock-step
-// with `sea.900` without duplicating hex.
+// with `sky.50` without duplicating hex.
 
 const { colors } = require('./src/theme/tokens.colors');
 
@@ -36,7 +36,7 @@ const config = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'helm',
-  userInterfaceStyle: 'dark',
+  userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'com.nashstudios.helm',
     icon: './assets/images/icon.png',
@@ -59,7 +59,7 @@ const config = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: colors.instrument.background,
+        backgroundColor: colors.sky[50],
         image: './assets/images/splash-icon.png',
         imageWidth: 96,
       },

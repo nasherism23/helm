@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { openDb } from '@/lib/db';
 import type { Degree, Heading, NorthStar } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
-import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * The Chart — DESIGN §6 / AGENTS §5.
@@ -127,14 +127,14 @@ export default function Chart() {
                 value={composerLabel}
                 onChangeText={setComposerLabel}
                 placeholder="Live near water"
-                placeholderTextColor={colors.instrument.textDim}
+                placeholderTextColor={colors.ink[500]}
                 style={styles.composerLabel}
               />
               <TextInput
                 value={composerDetail}
                 onChangeText={setComposerDetail}
                 placeholder="Optional: a note to yourself."
-                placeholderTextColor={colors.instrument.textDim}
+                placeholderTextColor={colors.ink[500]}
                 style={styles.composerDetail}
               />
               <View style={styles.composerActions}>
@@ -199,7 +199,7 @@ function HeadingRow({ row }: { row: ChartRow }) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   content: {
     paddingHorizontal: spacing.gutter,
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   backLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   sectionLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.hero,
   },
   northStar: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.display.family,
     fontSize: typography.display.fontSize,
     lineHeight: typography.display.lineHeight,
@@ -247,12 +247,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.hero,
     paddingVertical: spacing.s6,
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: colors.sea[200],
     borderRadius: radii.card,
     alignItems: 'center',
   },
   emptyLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.s4,
   },
   emptyBody: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -276,13 +276,13 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   headingLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.title.family,
     fontSize: typography.title.fontSize,
     lineHeight: typography.title.lineHeight,
   },
   headingMeta: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   },
   headingDetail: {
     marginTop: spacing.s2,
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: colors.instrument.border,
+    backgroundColor: colors.sea[200],
   },
   routeMarks: {
     flexDirection: 'row',
@@ -316,11 +316,11 @@ const styles = StyleSheet.create({
   mark: {
     width: 2,
     height: 14,
-    backgroundColor: accents.brass,
+    backgroundColor: colors.sun[500],
   },
   overflow: {
     marginTop: spacing.s3,
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     letterSpacing: typography.data.letterSpacing,
@@ -329,11 +329,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.s3,
     padding: spacing.s6,
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: colors.sea[200],
     borderRadius: radii.card,
   },
   composerLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.title.family,
     fontSize: typography.title.fontSize,
     lineHeight: typography.title.lineHeight,
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   },
   composerDetail: {
     marginTop: spacing.s4,
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.s5,
   },
   secondaryLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -367,10 +367,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s3,
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
-    backgroundColor: accents.brass,
+    backgroundColor: colors.sun[500],
   },
   primaryLabel: {
-    color: colors.instrument.background,
+    color: colors.sky[50],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
@@ -380,12 +380,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s6,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: colors.sea[200],
     borderStyle: 'dashed',
     borderRadius: radii.card,
   },
   addLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,

@@ -13,7 +13,7 @@ import { currentSeasonOrdinal, type Season } from '@/lib/seasons';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
 import { useHelmFonts } from '@/theme/fonts';
-import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * The Helm — home. DESIGN §6.
@@ -217,7 +217,7 @@ export default function Home() {
                 value={composerText}
                 onChangeText={setComposerText}
                 placeholder="Text the realtor one question."
-                placeholderTextColor={colors.instrument.textDim}
+                placeholderTextColor={colors.ink[500]}
                 multiline
                 style={styles.composer}
               />
@@ -420,7 +420,7 @@ export { actionIdFromDegreeText, findAction };
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   corner: {
     position: 'absolute',
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   coordinates: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
@@ -455,13 +455,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.hero,
     marginHorizontal: spacing.gutter,
     padding: spacing.s6,
-    backgroundColor: colors.instrument.surface,
+    backgroundColor: colors.foam[0],
     borderRadius: radii.card,
     borderWidth: 1,
-    borderColor: accents.brassHairline,
+    borderColor: colors.sea[400],
   },
   cardEyebrow: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -470,18 +470,18 @@ const styles = StyleSheet.create({
     marginBottom: spacing.s3,
   },
   degreeText: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.title.family,
     fontSize: typography.title.fontSize,
     lineHeight: typography.title.lineHeight,
   },
   composer: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: 19,
     lineHeight: 28,
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
     paddingVertical: spacing.s4,
     marginTop: spacing.s2,
     minHeight: 72,
@@ -497,13 +497,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s2,
     borderRadius: radii.input,
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: colors.sea[200],
   },
   chipActive: {
-    borderColor: accents.brass,
+    borderColor: colors.sun[500],
   },
   chipLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   chipLabelActive: {
-    color: accents.brass,
+    color: colors.sun[500],
   },
   rowActions: {
     marginTop: spacing.s6,
@@ -523,13 +523,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s4,
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
-    backgroundColor: accents.brass,
+    backgroundColor: colors.sun[500],
   },
   primaryInRow: {
     flex: 1,
   },
   primaryLabel: {
-    color: colors.instrument.background,
+    color: colors.sky[50],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
@@ -540,11 +540,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
     borderWidth: 1,
-    borderColor: colors.instrument.border,
+    borderColor: colors.sea[200],
     flex: 1,
   },
   secondaryLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s3,
   },
   tertiaryLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   },
   doneNote: {
     marginTop: spacing.s4,
-    color: accents.brass,
+    color: colors.sun[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.s2,
   },
   navLabel: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
   },
   libraryScreen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   libraryHeader: {
     flexDirection: 'row',
@@ -605,14 +605,14 @@ const styles = StyleSheet.create({
     paddingTop: spacing.s5,
     paddingBottom: spacing.s5,
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
   },
   headerBack: {
     paddingVertical: spacing.s2,
     paddingHorizontal: spacing.s3,
   },
   headerBackLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   libraryTitle: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.title.family,
     fontSize: typography.title.fontSize,
     lineHeight: typography.title.lineHeight,
@@ -635,13 +635,13 @@ const styles = StyleSheet.create({
   libraryRow: {
     paddingVertical: spacing.s5,
     borderBottomWidth: 1,
-    borderBottomColor: colors.instrument.border,
+    borderBottomColor: colors.sea[200],
   },
   libraryRowPressed: {
     opacity: 0.6,
   },
   libraryRowText: {
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,

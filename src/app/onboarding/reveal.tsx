@@ -105,7 +105,7 @@ export default function Reveal() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   center: {
     position: 'absolute',

@@ -9,7 +9,7 @@ import { ShareCard, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from '@/components/Sha
 import { openDb } from '@/lib/db';
 import type { NorthStar, Profile } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
-import { accents, colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * Share card export — DESIGN §6 and the app's distribution engine.
@@ -157,7 +157,7 @@ const actionLabelFor = (status: 'idle' | 'capturing' | 'sharing' | 'error'): str
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.instrument.background,
+    backgroundColor: colors.sky[50],
   },
   content: {
     paddingHorizontal: spacing.gutter,
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   backLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   sectionLabel: {
-    color: colors.instrument.textDim,
+    color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
@@ -198,26 +198,26 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: radii.card,
     borderWidth: 1,
-    borderColor: accents.brassHairline,
+    borderColor: colors.sea[400],
   },
   action: {
     marginTop: spacing.hero,
     paddingVertical: spacing.s5,
     paddingHorizontal: spacing.s6,
     borderRadius: radii.input,
-    backgroundColor: accents.brass,
+    backgroundColor: colors.sun[500],
     alignSelf: 'stretch',
     alignItems: 'center',
   },
   actionLabel: {
-    color: colors.instrument.background,
+    color: colors.sky[50],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
   },
   error: {
     marginTop: spacing.s5,
-    color: colors.instrument.text,
+    color: colors.ink[900],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
