@@ -14,14 +14,14 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
 /**
  * Share card export — DESIGN §6 and the app's distribution engine.
  *
- * A 1080×1350 raster of the season ring, coordinates, and North Star
- * on `sea.900`. The card is laid out at true output pixel size in
- * `ShareCard`; a `transform: [{scale}]` shrinks it for the on-screen
- * preview so what the user sees matches what gets saved. Capture is
- * one native SVG-to-PNG shot with `react-native-view-shot`, then
- * handed to the OS share sheet via `expo-sharing`. iOS's sheet
- * includes "Save Image" so we do not need a separate camera-roll
- * permission at this arc.
+ * A 1080×1350 raster of the season ring on a bright sky.50→sea.100
+ * sun-on-water ground. The card is laid out at true output pixel size
+ * in `ShareCard`; a `transform: [{scale}]` shrinks it for the on-screen
+ * preview so what the user sees matches what gets saved. Capture is one
+ * native SVG-to-PNG shot with `react-native-view-shot`, then handed to
+ * the OS share sheet via `expo-sharing`. iOS's sheet includes "Save
+ * Image" so we do not need a separate camera-roll permission at this
+ * arc.
  */
 
 export default function Share() {
@@ -197,20 +197,26 @@ const styles = StyleSheet.create({
   previewFrame: {
     overflow: 'hidden',
     borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: colors.sea[400],
+    // Soft warm daylight lift under the preview, no hard border.
+    backgroundColor: colors.foam[0],
+    shadowColor: colors.ink[900],
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 2,
   },
   action: {
     marginTop: spacing.hero,
     paddingVertical: spacing.s5,
     paddingHorizontal: spacing.s6,
-    borderRadius: radii.input,
+    borderRadius: radii.pill,
     backgroundColor: colors.sun[500],
     alignSelf: 'stretch',
     alignItems: 'center',
   },
   actionLabel: {
-    color: colors.sky[50],
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
