@@ -67,6 +67,13 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_log_created ON log_entries(created_at DESC);
     `,
   },
+  {
+    // NULL means "never asked" — lets a future settings surface offer
+    // "add children" only to users who explicitly said no, without
+    // re-prompting anyone already through onboarding.
+    version: 2,
+    sql: `ALTER TABLE profile ADD COLUMN has_kids INTEGER;`,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS.reduce(

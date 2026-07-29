@@ -13,6 +13,13 @@ export type Profile = {
   kids: Kid[];
   /** Wall time "HH:MM" for the daily notification. */
   dailyPromptTime: string;
+  /**
+   * Answer to the onboarding "any children?" gate. `null` means never
+   * asked (pre-migration profiles); `false` means the user said no and
+   * skipped the kids + weekends screens; `true` means the user opted
+   * into the kids flow (regardless of whether any kid was added).
+   */
+  hasKids: boolean | null;
   createdAt: Date;
 };
 

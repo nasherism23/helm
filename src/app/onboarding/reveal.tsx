@@ -83,11 +83,12 @@ export default function Reveal() {
 
   const advance = () => {
     if (!canDismiss) return;
-    // Kids screen receives the parent params so it can re-upsert the
-    // profile without wiping birthdate/lifeExpectancy that the birthdate
-    // step just wrote.
+    // The has-kids gate runs first: not everyone is a parent, and the
+    // add-kids screen presumed they were. Params are threaded through
+    // so any onward upsert can preserve the birthdate/lifeExpectancy
+    // that the birthdate step just wrote.
     router.replace({
-      pathname: '/onboarding/kids',
+      pathname: '/onboarding/has-kids',
       params: {
         birthdate: String(birthdate.getTime()),
         lifeExpectancy: String(validSpan),

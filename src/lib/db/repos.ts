@@ -18,6 +18,7 @@ type ProfileRow = {
   life_expectancy: number;
   kids_json: string;
   daily_prompt_time: string;
+  has_kids: number | null;
   created_at: string;
 };
 
@@ -58,6 +59,7 @@ const mapProfile = (row: ProfileRow): Profile => ({
   lifeExpectancy: row.life_expectancy,
   kids: parseKids(row.kids_json),
   dailyPromptTime: row.daily_prompt_time,
+  hasKids: row.has_kids === null ? null : row.has_kids !== 0,
   createdAt: parseIsoTimestamp(row.created_at),
 });
 
@@ -129,23 +131,41 @@ export function profileRepo(raw: SQLite.SQLiteDatabase) {
       lifeExpectancy: number;
       kids?: Kid[];
       dailyPromptTime?: string;
+      /**
+       * Undefined means "leave whatever is already on disk" — so an
+       * intermediate screen like `kids.tsx` can upsert without having
+       * to remember the has-kids answer picked one screen earlier.
+       * `null` explicitly clears it; `true`/`false` set it.
+       */
+      hasKids?: boolean | null;
     }): Promise<void> {
-      const existing = await raw.getFirstAsync<{ created_at: string }>(
-        'SELECT created_at FROM profile WHERE id = 1',
-      );
+      const existing = await raw.getFirstAsync<{
+        created_at: string;
+        has_kids: number | null;
+      }>('SELECT created_at, has_kids FROM profile WHERE id = 1');
       const createdAt = existing ? existing.created_at : toIsoTimestamp(new Date());
+      const hasKidsValue =
+        input.hasKids === undefined
+          ? (existing?.has_kids ?? null)
+          : input.hasKids === null
+            ? null
+            : input.hasKids
+              ? 1
+              : 0;
       await raw.runAsync(
-        `INSERT INTO profile (id, birthdate, life_expectancy, kids_json, daily_prompt_time, created_at)
-         VALUES (1, ?, ?, ?, ?, ?)
+        `INSERT INTO profile (id, birthdate, life_expectancy, kids_json, daily_prompt_time, has_kids, created_at)
+         VALUES (1, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            birthdate = excluded.birthdate,
            life_expectancy = excluded.life_expectancy,
            kids_json = excluded.kids_json,
-           daily_prompt_time = excluded.daily_prompt_time`,
+           daily_prompt_time = excluded.daily_prompt_time,
+           has_kids = excluded.has_kids`,
         formatIsoDate(input.birthdate),
         input.lifeExpectancy,
         serializeKids(input.kids ?? []),
         input.dailyPromptTime ?? '06:00',
+        hasKidsValue,
         createdAt,
       );
     },

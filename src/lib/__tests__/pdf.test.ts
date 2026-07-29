@@ -19,6 +19,7 @@ const populated: ExportSnapshot = {
     lifeExpectancy: 80,
     kids: [{ label: 'M', birthdate: new Date('2020-05-01T00:00:00.000Z') }],
     dailyPromptTime: '06:00',
+    hasKids: true,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
   },
   northStars: [
