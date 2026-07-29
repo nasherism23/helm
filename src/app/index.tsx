@@ -6,9 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SeasonRing } from '@/components/SeasonRing';
 import { CURATED_ACTIONS, findAction, type CuratedAction } from '@/lib/curated/actions';
-import { suggestForToday, tagsForHeading } from '@/lib/curated/match';
+import { suggestForToday, tagsForWaypoint } from '@/lib/curated/match';
 import { openDb } from '@/lib/db';
-import type { Degree, Heading, NorthStar, Profile } from '@/lib/db/types';
+import type { Degree, NorthStar, Profile, Waypoint } from '@/lib/db/types';
 import { lastCompletedFromDegrees, refreshSchedule } from '@/lib/notifications/scheduler';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
@@ -26,7 +26,7 @@ import { colors, motion, radii, spacing, typography } from '@/theme/tokens';
  *
  * When today's degree is unset, home surfaces a curated suggestion so
  * the "One Degree" is never an empty box: the app shows the best-fit
- * action for the user's headings + today's date, with three next
+ * action for the user's waypoints + today's date, with three next
  * steps — `Use this`, `Pick another` (opens the curated library
  * sheet), or `Write your own` (falls back to the manual composer).
  * The paid First Mate will layer AI generation over the same shape and
@@ -45,7 +45,7 @@ type HomeState = {
   northStar: NorthStar | null;
   today: Degree | null;
   completedCount: number;
-  headings: Heading[];
+  waypoints: Waypoint[];
   recentActionIds: string[];
 };
 
@@ -58,7 +58,7 @@ export default function Home() {
   const [needsOnboarding, setNeedsOnboarding] = useState<null | boolean>(null);
   const [composerMode, setComposerMode] = useState<ComposerMode>('suggested');
   const [composerText, setComposerText] = useState('');
-  const [composerHeadingId, setComposerHeadingId] = useState<number | null>(null);
+  const [composerWaypointId, setComposerWaypointId] = useState<number | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -77,7 +77,7 @@ export default function Home() {
     const today = await db.degrees.getForDate(todayIsoDate());
     const recent = await db.degrees.recent(500);
     const completedCount = recent.filter((d) => d.completedAt !== null).length;
-    const headings = await db.headings.list({ activeOnly: true });
+    const waypoints = await db.waypoints.list({ activeOnly: true });
     // Recent action ids: the last 14 curated picks the user has seen.
     // Freeform manual entries are not curated and won't intersect.
     const recentActionIds = recent
@@ -85,9 +85,9 @@ export default function Home() {
       .map((d) => actionIdFromDegreeText(d.action))
       .filter((id): id is string => id !== null);
     setNeedsOnboarding(false);
-    setState({ profile, northStar, today, completedCount, headings, recentActionIds });
+    setState({ profile, northStar, today, completedCount, waypoints, recentActionIds });
     setComposerText(today?.action ?? '');
-    setComposerHeadingId(today?.headingId ?? null);
+    setComposerWaypointId(today?.waypointId ?? null);
     setComposerMode('suggested');
 
     refreshSchedule({
@@ -110,7 +110,7 @@ export default function Home() {
   const suggestion = useMemo(() => {
     if (!state) return null;
     return suggestForToday({
-      headings: state.headings.map((h) => ({ label: h.label, detail: h.detail })),
+      waypoints: state.waypoints.map((w) => ({ label: w.label, detail: w.detail })),
       todayIsoDate: todayIsoDate(),
       recentActionIds: state.recentActionIds,
     });
@@ -140,11 +140,11 @@ export default function Home() {
   if (!loaded || !state) return <View style={styles.screen} />;
   if (!state.northStar) return <Redirect href="/onboarding/north-star" />;
 
-  const { profile, northStar, today, completedCount, headings } = state;
+  const { profile, northStar, today, completedCount, waypoints } = state;
   const now = new Date();
   const bearing = (completedCount * BEARING_STEP_DEG) % 360;
 
-  const saveDegreeFromText = async (text: string, headingId: number | null) => {
+  const saveDegreeFromText = async (text: string, waypointId: number | null) => {
     const trimmed = text.trim();
     if (trimmed.length === 0) return;
     setBusy(true);
@@ -153,7 +153,7 @@ export default function Home() {
       await db.degrees.setForDate({
         assignedDate: todayIsoDate(),
         action: trimmed,
-        headingId,
+        waypointId,
         source: 'manual',
       });
       await load();
@@ -164,17 +164,17 @@ export default function Home() {
 
   const useSuggestion = () => {
     if (!suggestion) return;
-    const headingId = pickHeadingForAction(suggestion, headings);
-    saveDegreeFromText(suggestion.text, headingId);
+    const waypointId = pickWaypointForAction(suggestion, waypoints);
+    saveDegreeFromText(suggestion.text, waypointId);
   };
 
   const useLibraryPick = (action: CuratedAction) => {
     setLibraryOpen(false);
-    const headingId = pickHeadingForAction(action, headings);
-    saveDegreeFromText(action.text, headingId);
+    const waypointId = pickWaypointForAction(action, waypoints);
+    saveDegreeFromText(action.text, waypointId);
   };
 
-  const saveWritten = () => saveDegreeFromText(composerText, composerHeadingId);
+  const saveWritten = () => saveDegreeFromText(composerText, composerWaypointId);
 
   const markDone = async () => {
     if (!today || today.completedAt) return;
@@ -239,19 +239,19 @@ export default function Home() {
                 multiline
                 style={styles.composer}
               />
-              {headings.length > 0 ? (
-                <View style={styles.headingPicker}>
-                  <HeadingChip
+              {waypoints.length > 0 ? (
+                <View style={styles.waypointPicker}>
+                  <WaypointChip
                     label="Unassigned"
-                    active={composerHeadingId === null}
-                    onPress={() => setComposerHeadingId(null)}
+                    active={composerWaypointId === null}
+                    onPress={() => setComposerWaypointId(null)}
                   />
-                  {headings.map((h) => (
-                    <HeadingChip
-                      key={h.id}
-                      label={h.label}
-                      active={composerHeadingId === h.id}
-                      onPress={() => setComposerHeadingId(h.id)}
+                  {waypoints.map((w) => (
+                    <WaypointChip
+                      key={w.id}
+                      label={w.label}
+                      active={composerWaypointId === w.id}
+                      onPress={() => setComposerWaypointId(w.id)}
                     />
                   ))}
                 </View>
@@ -331,7 +331,7 @@ export default function Home() {
   );
 }
 
-function HeadingChip({
+function WaypointChip({
   label,
   active,
   onPress,
@@ -410,16 +410,16 @@ function LibrarySheet({
   );
 }
 
-// Try to attach the picked action to the best-fit heading so the
-// Chart's course-marks land somewhere. If no heading's tags overlap
+// Try to attach the picked action to the best-fit waypoint so the
+// Chart's course-marks land somewhere. If no waypoint's tags overlap
 // the action's, leave it unassigned rather than guess.
-const pickHeadingForAction = (action: CuratedAction, headings: Heading[]): number | null => {
+const pickWaypointForAction = (action: CuratedAction, waypoints: Waypoint[]): number | null => {
   let best: { id: number; score: number } | null = null;
-  for (const h of headings) {
-    const hTags = new Set(tagsForHeading({ label: h.label, detail: h.detail }));
-    const score = action.tags.filter((t) => hTags.has(t)).length;
+  for (const w of waypoints) {
+    const wTags = new Set(tagsForWaypoint({ label: w.label, detail: w.detail }));
+    const score = action.tags.filter((t) => wTags.has(t)).length;
     if (score > 0 && (best === null || score > best.score)) {
-      best = { id: h.id, score };
+      best = { id: w.id, score };
     }
   }
   return best?.id ?? null;
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.s2,
     minHeight: 72,
   },
-  headingPicker: {
+  waypointPicker: {
     marginTop: spacing.s5,
     flexDirection: 'row',
     flexWrap: 'wrap',

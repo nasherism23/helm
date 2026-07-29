@@ -39,7 +39,7 @@ export default function OnboardingNorthStar() {
     try {
       const db = await openDb();
       await db.northStar.set(trimmed);
-      router.replace('/onboarding/headings');
+      router.replace('/onboarding/waypoints');
     } catch (e) {
       setSaving(false);
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');

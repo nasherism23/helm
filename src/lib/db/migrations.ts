@@ -74,6 +74,24 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 2,
     sql: `ALTER TABLE profile ADD COLUMN has_kids INTEGER;`,
   },
+  {
+    // Terminology: `headings` was confusing (collides with title/heading
+    // in English). Product term is now `waypoints` — same concept, same
+    // rows. Rename-in-place preserves every existing row and its FK link
+    // from `degrees`. SQLite 3.25+ (bundled with expo-sqlite) rewrites
+    // FK references in other tables automatically when a table or column
+    // is renamed, provided `legacy_alter_table = OFF` — pin that here so
+    // the migration behaves the same on every device regardless of
+    // whatever the connection's default happened to be.
+    version: 3,
+    sql: `
+      PRAGMA legacy_alter_table = OFF;
+      ALTER TABLE headings RENAME TO waypoints;
+      ALTER TABLE degrees RENAME COLUMN heading_id TO waypoint_id;
+      DROP INDEX IF EXISTS idx_headings_ns;
+      CREATE INDEX IF NOT EXISTS idx_waypoints_ns ON waypoints(north_star_id);
+    `,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS.reduce(

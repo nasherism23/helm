@@ -4,27 +4,27 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
-import type { Degree, Heading, NorthStar } from '@/lib/db/types';
+import type { Degree, NorthStar, Waypoint } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * The Chart — DESIGN §6 / AGENTS §5.
  *
- * North Star at top in `display`. Headings sit below as a clean vertical
+ * North Star at top in `display`. Waypoints sit below as a clean vertical
  * list of white cards, each carrying a short course line — `sea.400`
  * marks for the degrees you've already logged, then one `sun.500` mark
  * ahead of them for the next step. A thin `sea.200` hairline runs the
  * full width behind the marks — the water ahead, drawn in daylight.
  *
  * Free-tier writes: North Star edits route back through the onboarding
- * writing step; headings are created here with an inline composer.
+ * writing step; waypoints are created here with an inline composer.
  */
 
 const MAX_VISIBLE_MARKS = 20;
 
 type ChartRow = {
-  heading: Heading;
+  waypoint: Waypoint;
   completed: Degree[];
 };
 
@@ -46,11 +46,11 @@ export default function Chart() {
       setRows([]);
       return;
     }
-    const headings = await db.headings.list({ activeOnly: true });
+    const waypoints = await db.waypoints.list({ activeOnly: true });
     const withDegrees = await Promise.all(
-      headings.map(async (h) => ({
-        heading: h,
-        completed: await db.degrees.listByHeading(h.id),
+      waypoints.map(async (w) => ({
+        waypoint: w,
+        completed: await db.degrees.listByWaypoint(w.id),
       })),
     );
     setRows(withDegrees);
@@ -62,14 +62,14 @@ export default function Chart() {
     }, [load]),
   );
 
-  const saveHeading = async () => {
+  const saveWaypoint = async () => {
     if (!northStar) return;
     const label = composerLabel.trim();
     if (label.length === 0) return;
     setSaving(true);
     try {
       const db = await openDb();
-      await db.headings.create({
+      await db.waypoints.create({
         northStarId: northStar.id,
         label,
         ...(composerDetail.trim() ? { detail: composerDetail.trim() } : {}),
@@ -112,13 +112,13 @@ export default function Chart() {
           </Link>
         )}
 
-        <View style={styles.headingsBlock}>
-          <Text style={styles.sectionLabel}>Headings</Text>
+        <View style={styles.waypointsBlock}>
+          <Text style={styles.sectionLabel}>Waypoints</Text>
           {rows.length === 0 && !composerOpen ? (
-            <Text style={styles.emptyBody}>No headings yet. Add one.</Text>
+            <Text style={styles.emptyBody}>No waypoints yet. Add one.</Text>
           ) : null}
           {rows.map((row) => (
-            <HeadingRow key={row.heading.id} row={row} />
+            <WaypointRow key={row.waypoint.id} row={row} />
           ))}
           {composerOpen ? (
             <View style={styles.composer}>
@@ -148,11 +148,11 @@ export default function Chart() {
                   <Text style={styles.secondaryLabel}>Cancel</Text>
                 </Pressable>
                 <Pressable
-                  onPress={saveHeading}
+                  onPress={saveWaypoint}
                   disabled={saving}
                   style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}
                 >
-                  <Text style={styles.primaryLabel}>{saving ? 'Saving' : 'Add heading'}</Text>
+                  <Text style={styles.primaryLabel}>{saving ? 'Saving' : 'Add waypoint'}</Text>
                 </Pressable>
               </View>
             </View>
@@ -162,7 +162,7 @@ export default function Chart() {
               style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
               disabled={!northStar}
             >
-              <Text style={styles.addLabel}>+ Add heading</Text>
+              <Text style={styles.addLabel}>+ Add waypoint</Text>
             </Pressable>
           )}
         </View>
@@ -171,17 +171,19 @@ export default function Chart() {
   );
 }
 
-function HeadingRow({ row }: { row: ChartRow }) {
+function WaypointRow({ row }: { row: ChartRow }) {
   const count = row.completed.length;
   const shown = Math.min(count, MAX_VISIBLE_MARKS);
   const overflow = count - shown;
   return (
-    <View style={styles.headingCard}>
-      <View style={styles.headingLabelRow}>
-        <Text style={styles.headingLabel}>{row.heading.label}</Text>
-        <Text style={styles.headingMeta}>{count}</Text>
+    <View style={styles.waypointCard}>
+      <View style={styles.waypointLabelRow}>
+        <Text style={styles.waypointLabel}>{row.waypoint.label}</Text>
+        <Text style={styles.waypointMeta}>{count}</Text>
       </View>
-      {row.heading.detail ? <Text style={styles.headingDetail}>{row.heading.detail}</Text> : null}
+      {row.waypoint.detail ? (
+        <Text style={styles.waypointDetail}>{row.waypoint.detail}</Text>
+      ) : null}
       <View style={styles.routeWrap}>
         <View style={styles.routeLine} />
         <View style={styles.routeMarks}>
@@ -260,7 +262,7 @@ const styles = StyleSheet.create({
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
   },
-  headingsBlock: {
+  waypointsBlock: {
     marginTop: spacing.s4,
   },
   emptyBody: {
@@ -270,7 +272,7 @@ const styles = StyleSheet.create({
     lineHeight: typography.body.lineHeight,
     marginBottom: spacing.s6,
   },
-  headingCard: {
+  waypointCard: {
     marginBottom: spacing.s5,
     padding: spacing.s6,
     backgroundColor: colors.foam[0],
@@ -282,25 +284,25 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 1,
   },
-  headingLabelRow: {
+  waypointLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
   },
-  headingLabel: {
+  waypointLabel: {
     color: colors.ink[900],
     fontFamily: typography.title.family,
     fontSize: typography.title.fontSize,
     lineHeight: typography.title.lineHeight,
   },
-  headingMeta: {
+  waypointMeta: {
     color: colors.ink[500],
     fontFamily: typography.data.family,
     fontSize: typography.data.fontSize,
     lineHeight: typography.data.lineHeight,
     letterSpacing: typography.data.letterSpacing,
   },
-  headingDetail: {
+  waypointDetail: {
     marginTop: spacing.s2,
     color: colors.ink[500],
     fontFamily: typography.body.family,

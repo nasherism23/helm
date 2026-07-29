@@ -3,20 +3,20 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CURATED_WAYPOINTS, type CuratedWaypoint } from '@/lib/curated/waypoints';
 import { openDb } from '@/lib/db';
 import type { NorthStar } from '@/lib/db/types';
-import { CURATED_HEADINGS, type CuratedHeading } from '@/lib/curated/headings';
 import { useHelmFonts } from '@/theme/fonts';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
- * Onboarding step 6 — headings.
+ * Onboarding step 6 — waypoints.
  *
- * Three or four life domains the user wants their North Star lived
- * through. The AI generator that ships with the paid First Mate slots
- * in here later; for now the curated library from `lib/curated/headings`
- * provides the tap targets so a free user still finishes onboarding
- * with a chart populated in their own voice.
+ * A handful of meaningful marks the user wants to steer toward on the
+ * way to their North Star. The AI generator that ships with the paid
+ * First Mate slots in here later; for now the curated library from
+ * `lib/curated/waypoints` provides the tap targets so a free user
+ * still finishes onboarding with a chart populated in their own voice.
  *
  * §11.5 tap-don't-type: chips are the primary path. A single opt-in
  * "Write your own" text field opens for the unusual case where nothing
@@ -24,10 +24,10 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
  *
  * The Set button is disabled until at least one chip is chosen or the
  * custom field carries something. On submit, each selection becomes a
- * heading row linked to the active North Star.
+ * waypoint row linked to the active North Star.
  */
 
-export default function OnboardingHeadings() {
+export default function OnboardingWaypoints() {
   const router = useRouter();
   const { loaded } = useHelmFonts();
   const [northStar, setNorthStar] = useState<NorthStar | null>(null);
@@ -66,13 +66,13 @@ export default function OnboardingHeadings() {
       const db = await openDb();
       // Preserve the order the chips appear in the curated list so the
       // Chart lays them out predictably. Custom entries go last.
-      for (const h of CURATED_HEADINGS) {
-        if (selected.has(h.id)) {
-          await db.headings.create({ northStarId: northStar.id, label: h.label });
+      for (const w of CURATED_WAYPOINTS) {
+        if (selected.has(w.id)) {
+          await db.waypoints.create({ northStarId: northStar.id, label: w.label });
         }
       }
       if (trimmedCustom.length > 0) {
-        await db.headings.create({ northStarId: northStar.id, label: trimmedCustom });
+        await db.waypoints.create({ northStarId: northStar.id, label: trimmedCustom });
       }
       router.replace('/onboarding/paywall');
     } catch (e) {
@@ -89,16 +89,17 @@ export default function OnboardingHeadings() {
         <View style={styles.body}>
           <Text style={styles.prompt}>Where do you point?</Text>
           <Text style={styles.help}>
-            Three or four life domains that hold your North Star. Tap what fits.
+            A handful of meaningful marks you steer toward on the way to your North Star. Tap what
+            fits.
           </Text>
 
           <View style={styles.chipWrap}>
-            {CURATED_HEADINGS.map((h) => (
-              <HeadingOption
-                key={h.id}
-                heading={h}
-                active={selected.has(h.id)}
-                onPress={() => toggle(h.id)}
+            {CURATED_WAYPOINTS.map((w) => (
+              <WaypointOption
+                key={w.id}
+                waypoint={w}
+                active={selected.has(w.id)}
+                onPress={() => toggle(w.id)}
               />
             ))}
           </View>
@@ -135,19 +136,19 @@ export default function OnboardingHeadings() {
             (saving || !canSubmit) && styles.disabled,
           ]}
         >
-          <Text style={styles.primaryLabel}>{saving ? 'Working' : 'Set your headings'}</Text>
+          <Text style={styles.primaryLabel}>{saving ? 'Working' : 'Set your waypoints'}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
   );
 }
 
-function HeadingOption({
-  heading,
+function WaypointOption({
+  waypoint,
   active,
   onPress,
 }: {
-  heading: CuratedHeading;
+  waypoint: CuratedWaypoint;
   active: boolean;
   onPress: () => void;
 }) {
@@ -156,7 +157,7 @@ function HeadingOption({
       onPress={onPress}
       style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && styles.pressed]}
     >
-      <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{heading.label}</Text>
+      <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{waypoint.label}</Text>
     </Pressable>
   );
 }

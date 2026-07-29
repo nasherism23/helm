@@ -38,7 +38,7 @@ Named values only. No raw hex in components. The palette is **sea-glass and sunl
 | `sea.100` | `#DBF3F2` | Soft turquoise wash, subtle fills, gradient light |
 | `sea.200` | `#A9E4E2` | Inactive ticks, quiet fills, dividers on bright surfaces |
 | `sea.400` | `#3FB8B2` | Turquoise mid — secondary accent, section marks |
-| `sea.600` | `#1B8A8F` | Deep sea-glass — primary interactive, headings, strong strokes |
+| `sea.600` | `#1B8A8F` | Deep sea-glass — primary interactive, waypoints, strong strokes |
 | `ink.900` | `#0E2A2E` | Primary text — deep teal-ink, never pure black |
 | `ink.500` | `#557074` | Secondary text, labels, metadata |
 
@@ -81,7 +81,7 @@ Three faces, three jobs. All via `@expo-google-fonts`. The old high-contrast did
 |---|---|---|---|
 | `hero` | 96 / 92 | Fraunces 500 | The one hero number per screen (the ordinal, the reveal). Huge on purpose. |
 | `display` | 40 / 46 | Fraunces 500 | Screen titles, North Star text |
-| `title` | 24 / 30 | Fraunces 500 | Heading labels |
+| `title` | 24 / 30 | Fraunces 500 | Section titles (waypoint cards, sheet prompts) |
 | `body` | 17 / 26 | Plus Jakarta Sans 400 | Everything readable |
 | `body.strong` | 17 / 26 | Plus Jakarta Sans 600 | Today's degree action |
 | `caption` | 13 / 18 | Plus Jakarta Sans 500, +0.04em | Section labels, small print |
@@ -134,9 +134,9 @@ Every screen obeys the taste layer (§11): **one hero element, dramatically size
 
 **The Helm (home)** — `sky.50` ground with a soft sun-on-water lightness behind the ring. The season ring is the hero, upper two-thirds, the ordinal number huge at its center. Below, on a clean white (`foam.0`) card with soft warm shadow and generous radius: today's One Degree in `body.strong`, and a single sun-gold primary action. The degree is never an empty box — it's a suggested action the user can accept or swap (see AGENTS). Nothing else competes. Bottom nav is a quiet row, not a heavy bar.
 
-**Onboarding** — birthdate (natural month/day/year picker, not a text field) → *counter reveal* (full bleed, bright, no chrome) → optional kids → weekends-left reveal → North Star (a calm, inviting input — you're naming your dream) → suggested headings the user confirms/edits (tap, don't type from scratch) → paywall, which appears only after the user has felt something true and hopeful about their own life. Choices are tap targets and chips wherever possible, never raw text fields.
+**Onboarding** — birthdate (natural month/day/year picker, not a text field) → *counter reveal* (full bleed, bright, no chrome) → optional kids → weekends-left reveal → North Star (a calm, inviting input — you're naming your dream) → suggested waypoints the user confirms/edits (tap, don't type from scratch) → paywall, which appears only after the user has felt something true and hopeful about their own life. Choices are tap targets and chips wherever possible, never raw text fields.
 
-**The Chart** — North Star at top in `display`. Headings as a clean vertical list of cards, each showing its accumulated degrees as a short bright course line (`sea.400` marks toward a `sun.500` next step). A thin `sea.200` route line connects them — the voyage, drawn in daylight.
+**The Chart** — North Star at top in `display`. Waypoints as a clean vertical list of cards, each showing its accumulated degrees as a short bright course line (`sea.400` marks toward a `sun.500` next step). A thin `sea.200` route line connects them — the voyage, drawn in daylight.
 
 **Captain's Log** — the calmer `sand.100` surface. Entries newest first, `ink.900` body, separated by soft `sand.200` hairlines, dates in `data` at `ink.500`. Weekly First Mate reflections sit in the same stream, marked by a small `sun.500` rule at the left edge. Clean and warm — no cards-in-cards, no bubbles, no avatars. Writing here feels like a quiet moment below deck, still in daylight.
 

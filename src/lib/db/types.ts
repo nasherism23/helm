@@ -36,7 +36,7 @@ export type NorthStar = {
   revisedAt: Date;
 };
 
-export type Heading = {
+export type Waypoint = {
   id: number;
   northStarId: number;
   label: string;
@@ -47,7 +47,7 @@ export type Heading = {
 
 export type Degree = {
   id: number;
-  headingId: number | null;
+  waypointId: number | null;
   action: string;
   source: 'manual' | 'ai';
   /** Calendar day the degree is assigned to, YYYY-MM-DD. */
@@ -67,7 +67,7 @@ export type ExportSnapshot = {
   exportedAt: string;
   profile: Profile | null;
   northStars: NorthStar[];
-  headings: Heading[];
+  waypoints: Waypoint[];
   degrees: Degree[];
   logEntries: LogEntry[];
 };

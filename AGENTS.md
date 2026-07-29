@@ -1,7 +1,7 @@
 # AGENTS.md — Helm
 
 > AI-assisted intentional-living app. Bright, hopeful, nautical. Working title: **Helm**.
-> One-line pitch: *Helm shows you the seasons ahead as a horizon to sail toward — then turns the life you want into one small heading-correction a day.*
+> One-line pitch: *Helm shows you the seasons ahead as a horizon to sail toward — then turns the life you want into one small course-correction a day.*
 >
 > **Mood note (governs everything visual):** bright Caribbean daylight — sea-glass, white, warm sand, gold sun. The counter is a *horizon you're sailing toward*, not a clock counting down. Hopeful and energizing, never solemn, dark, or heavy. `DESIGN.md` §0 is the source of truth on feeling; read it first.
 
@@ -12,12 +12,12 @@
 Helm has two layers:
 
 1. **The Counter (free, on-device, zero API cost)** — A bright, beautiful visualization of the seasons ahead: summers, seasons, estimated weekends before kids turn 18 — shown as a horizon to sail toward. This is the viral hook and the share-card engine.
-2. **The First Mate (paid, AI-powered)** — User names their North Star (the life they want) once. AI shapes it into 3–4 **Headings** (life domains) and generates one atomic daily action (**One Degree**) that takes ≤5 minutes, personalized and adapting to their log. Weekly, AI reads the captain's log and reflects patterns back.
+2. **The First Mate (paid, AI-powered)** — User names their North Star (the life they want) once. AI shapes it into 3–4 **Waypoints** (meaningful marks along the route) and generates one atomic daily action (**One Degree**) that takes ≤5 minutes, personalized and adapting to their log. Weekly, AI reads the captain's log and reflects patterns back.
 
 ### Non-negotiable product principles
 - **No streaks. No shame. No gamification.** Missed days are "drift," and the app responds with one gentle course correction, never a broken chain.
 - **Free tier must be genuinely useful standalone** — it is the marketing engine.
-- **The daily degree is never an empty box.** Free users get a suggested action from a curated in-app library, matched to their headings — they accept it or swap it, they never face a blank field. The paid wall is *personalization and effort removed*: the AI generates a degree tuned to the user's own context and log, rather than picking from a fixed set. Free feels complete; paid feels bespoke.
+- **The daily degree is never an empty box.** Free users get a suggested action from a curated in-app library, matched to their waypoints — they accept it or swap it, they never face a blank field. The paid wall is *personalization and effort removed*: the AI generates a degree tuned to the user's own context and log, rather than picking from a fixed set. Free feels complete; paid feels bespoke.
 - Tone throughout: bright, hopeful, warm, encouraging — sunlight and forward motion, never solemn or heavy. Think morning on the water, not a productivity dashboard and not a mortality clock.
 
 ---
@@ -31,7 +31,7 @@ Helm has two layers:
 | Local data | expo-sqlite (or AsyncStorage for simple keys) | Free tier is **local-first**; app fully works offline |
 | Backend | Supabase (Postgres + Auth + Edge Functions) | Only required for paid tier + sync |
 | AI | Anthropic API, called **only from Supabase Edge Functions** | Never ship an API key in the client. Ever. |
-| Models | Haiku for daily One Degree generation; Sonnet for weekly log reflection and onboarding heading generation | Cost target: ≤ $0.15/paid user/month |
+| Models | Haiku for daily One Degree generation; Sonnet for weekly log reflection and onboarding waypoint generation | Cost target: ≤ $0.15/paid user/month |
 | Payments | RevenueCat | Products: annual $29 (default), monthly $4.99, lifetime $39 |
 | Notifications | expo-notifications | Daily degree prompt (user-chosen time), drift nudge after 3 quiet days |
 | Share cards | react-native-view-shot | Rendered on-device, no server |
@@ -60,7 +60,7 @@ north_stars (
   created_at timestamptz, revised_at timestamptz
 )
 
-headings (
+waypoints (
   id uuid pk, user_id uuid fk, north_star_id uuid fk,
   label text not null,                   -- e.g. "Live near water"
   detail text,
@@ -68,7 +68,7 @@ headings (
 )
 
 degrees (                                -- daily atomic actions
-  id uuid pk, user_id uuid fk, heading_id uuid fk,
+  id uuid pk, user_id uuid fk, waypoint_id uuid fk,
   action text not null,                  -- "Text the realtor one question"
   source text check (source in ('ai','curated','manual')),  -- curated = from the free library
   assigned_date date not null,
@@ -78,11 +78,11 @@ degrees (                                -- daily atomic actions
 
 -- curated action library (ships with the app, free tier; not user data)
 -- Stored in-app (bundled JSON/seed), not per-user. Tagged so the app can
--- match a good default action to the user's headings without any AI call.
+-- match a good default action to the user's waypoints without any AI call.
 curated_actions (
   id text pk,
   action text not null,                  -- ≤5-min, concrete, physical, in-voice
-  tags text[]                            -- heading domains it fits (e.g. 'water','family','work','health')
+  tags text[]                            -- waypoint domains it fits (e.g. 'water','family','work','health')
 )
 
 log_entries (                            -- captain's log
@@ -108,26 +108,26 @@ reflections (                            -- weekly AI "reading of the log"
 
 ## 4. AI Integration (Edge Functions only)
 
-### `generate-headings` (Sonnet, one-time at onboarding)
-Input: north star text. Output: strict JSON `{ headings: [{ label, detail }] }`, 3–4 items.
-Prompt rules: headings are identity-level domains, not tasks. No productivity jargon.
+### `generate-waypoints` (Sonnet, one-time at onboarding)
+Input: north star text. Output: strict JSON `{ waypoints: [{ label, detail }] }`, 3–4 items.
+Prompt rules: waypoints are identity-level marks along the route, not tasks. No productivity jargon.
 
 ### `generate-degree` (Haiku, daily, ~800 in / ~150 out tokens)
-Input: headings, last 7 degrees + completion status, last 3 log entries (truncated), day of week.
-Output: strict JSON `{ heading_id, action, why }`.
-Constraints in prompt: action must be doable in ≤5 minutes, concrete, physically startable today, never "reflect on" or "think about." Rotate headings; if user drifted, make the action smaller, not bigger.
+Input: waypoints, last 7 degrees + completion status, last 3 log entries (truncated), day of week.
+Output: strict JSON `{ waypoint_id, action, why }`.
+Constraints in prompt: action must be doable in ≤5 minutes, concrete, physically startable today, never "reflect on" or "think about." Rotate waypoints; if user drifted, make the action smaller, not bigger.
 
 ### `weekly-reflection` (Sonnet, weekly, ~2K in / ~400 out)
 Input: the week's log entries + degree history. Output: short prose reflection (≤120 words) in ship's-log voice. Surfaces one pattern, asks zero questions, prescribes nothing.
 
 ### Cost guardrails
 - Rate limit: 2 degree generations/day, 1 reflection/week per user (server-enforced).
-- Free users: 1 lifetime `generate-headings` call (the onboarding taste), then wall.
+- Free users: 1 lifetime `generate-waypoints` call (the onboarding taste), then wall.
 - Log all token usage to a `usage` table; alert if any user exceeds $0.50/month.
 
 ### Curated actions (free tier, no API — the "never an empty box" engine)
-- A bundled library (~40+ to start) of concrete, ≤5-minute, physically-startable actions written in the app's voice, each tagged by heading domain.
-- On the home screen, the free app surfaces one suggested degree matched to the user's active headings (simple tag match + rotation so it doesn't repeat). User taps **Use this**, **Pick another** (cycles the library), or **Write your own**.
+- A bundled library (~40+ to start) of concrete, ≤5-minute, physically-startable actions written in the app's voice, each tagged by waypoint domain.
+- On the home screen, the free app surfaces one suggested degree matched to the user's active waypoints (simple tag match + rotation so it doesn't repeat). User taps **Use this**, **Pick another** (cycles the library), or **Write your own**.
 - This is what makes the free experience feel complete. The paid `generate-degree` upgrade swaps this curated pick for an AI action tuned to the user's real context and log — same slot, better fill. Keep the seam clean so the AI simply overrides the source.
 
 ---
@@ -135,8 +135,8 @@ Input: the week's log entries + degree history. Output: short prose reflection (
 ## 5. Screens (MVP)
 
 1. **The Helm (home)** — The season ring (bright daylight compass) is the hero, big ordinal at its center. Today's One Degree sits below as a *suggested* action (curated free / AI paid), never a blank field: Use this / Pick another / Write your own. Mark done → needle glides. See DESIGN.md §6.
-2. **Onboarding** — Birthdate (natural M/D/Y picker) → the counter reveal (bright, hopeful, lands as *possibility*) → optional kids' ages → "weekends ahead" reveal → name North Star → suggested headings the user confirms/edits (tap, don't type) → paywall *after* the magic.
-3. **The Chart** — North Star + headings; degree history as a bright course line toward the next step.
+2. **Onboarding** — Birthdate (natural M/D/Y picker) → the counter reveal (bright, hopeful, lands as *possibility*) → optional kids' ages → "weekends ahead" reveal → name North Star → suggested waypoints the user confirms/edits (tap, don't type) → paywall *after* the magic.
+3. **The Chart** — North Star + waypoints; degree history as a bright course line toward the next step.
 4. **Captain's Log** — The calmer warm (`sand`) surface. Plain entries, newest first. Weekly reflection appears as a distinct "First Mate" entry (paid).
 5. **Share Card** — Season ring + ordinal + North Star line over bright sun-on-water ground. One tap to save/share. Free tier, subtle "Helm" wordmark. The distribution engine — must look like *a dream posted*, not a stat.
 6. **Settings** — Prompt time, life expectancy, kids, subscription management, export data (JSON), delete everything.
@@ -164,7 +164,7 @@ Input: the week's log entries + degree history. Output: short prose reflection (
 Onboarding, seasons math, kids math, home screen with static compass, share card, daily notification with a rotating reflection line. No backend, no auth, no AI. This alone is App Store-submittable.
 
 **Phase 2 — Manual steering**
-Headings (manually written), manual daily degree, captain's log, compass animation. Still fully local.
+Waypoints (manually written), manual daily degree, captain's log, compass animation. Still fully local.
 
 **Phase 3 — The First Mate (paid)**
 Supabase auth + sync, Edge Functions, RevenueCat, the three AI functions, weekly reflection, paywall.

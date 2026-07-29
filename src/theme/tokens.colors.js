@@ -33,7 +33,7 @@ const colors = {
     100: '#DBF3F2', // Soft turquoise wash, subtle fills, gradient light.
     200: '#A9E4E2', // Inactive ticks, quiet fills, dividers on bright surfaces.
     400: '#3FB8B2', // Turquoise mid — secondary accent, section marks.
-    600: '#1B8A8F', // Deep sea-glass — primary interactive, headings, strong strokes.
+    600: '#1B8A8F', // Deep sea-glass — primary interactive, waypoints, strong strokes.
   },
   // Captain's Log surface — warm and light, a quiet cove, not dark.
   sand: {

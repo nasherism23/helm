@@ -10,7 +10,7 @@
 import type * as SQLite from 'expo-sqlite';
 
 import { formatIsoDate, parseIsoDate, parseIsoTimestamp, toIsoTimestamp } from './datetime';
-import type { Degree, ExportSnapshot, Heading, Kid, LogEntry, NorthStar, Profile } from './types';
+import type { Degree, ExportSnapshot, Kid, LogEntry, NorthStar, Profile, Waypoint } from './types';
 
 type ProfileRow = {
   id: number;
@@ -29,7 +29,7 @@ type NorthStarRow = {
   revised_at: string;
 };
 
-type HeadingRow = {
+type WaypointRow = {
   id: number;
   north_star_id: number;
   label: string;
@@ -40,7 +40,7 @@ type HeadingRow = {
 
 type DegreeRow = {
   id: number;
-  heading_id: number | null;
+  waypoint_id: number | null;
   action: string;
   source: 'manual' | 'ai';
   assigned_date: string;
@@ -91,7 +91,7 @@ const mapNorthStar = (row: NorthStarRow): NorthStar => ({
   revisedAt: parseIsoTimestamp(row.revised_at),
 });
 
-const mapHeading = (row: HeadingRow): Heading => ({
+const mapWaypoint = (row: WaypointRow): Waypoint => ({
   id: row.id,
   northStarId: row.north_star_id,
   label: row.label,
@@ -102,7 +102,7 @@ const mapHeading = (row: HeadingRow): Heading => ({
 
 const mapDegree = (row: DegreeRow): Degree => ({
   id: row.id,
-  headingId: row.heading_id,
+  waypointId: row.waypoint_id,
   action: row.action,
   source: row.source,
   assignedDate: row.assigned_date,
@@ -215,22 +215,26 @@ export function northStarRepo(raw: SQLite.SQLiteDatabase) {
   };
 }
 
-export function headingsRepo(raw: SQLite.SQLiteDatabase) {
+export function waypointsRepo(raw: SQLite.SQLiteDatabase) {
   return {
-    async list(opts: { activeOnly?: boolean } = {}): Promise<Heading[]> {
+    async list(opts: { activeOnly?: boolean } = {}): Promise<Waypoint[]> {
       const where = opts.activeOnly ? 'WHERE active = 1' : '';
-      const rows = await raw.getAllAsync<HeadingRow>(
-        `SELECT * FROM headings ${where} ORDER BY sort ASC, id ASC`,
+      const rows = await raw.getAllAsync<WaypointRow>(
+        `SELECT * FROM waypoints ${where} ORDER BY sort ASC, id ASC`,
       );
-      return rows.map(mapHeading);
+      return rows.map(mapWaypoint);
     },
-    async create(input: { northStarId: number; label: string; detail?: string }): Promise<Heading> {
+    async create(input: {
+      northStarId: number;
+      label: string;
+      detail?: string;
+    }): Promise<Waypoint> {
       const nextSort = await raw.getFirstAsync<{ n: number }>(
-        'SELECT COALESCE(MAX(sort), -1) + 1 AS n FROM headings WHERE north_star_id = ?',
+        'SELECT COALESCE(MAX(sort), -1) + 1 AS n FROM waypoints WHERE north_star_id = ?',
         input.northStarId,
       );
       const result = await raw.runAsync(
-        'INSERT INTO headings (north_star_id, label, detail, sort, active) VALUES (?, ?, ?, ?, 1)',
+        'INSERT INTO waypoints (north_star_id, label, detail, sort, active) VALUES (?, ?, ?, ?, 1)',
         input.northStarId,
         input.label,
         input.detail ?? null,
@@ -265,10 +269,10 @@ export function headingsRepo(raw: SQLite.SQLiteDatabase) {
       }
       if (sets.length === 0) return;
       args.push(id);
-      await raw.runAsync(`UPDATE headings SET ${sets.join(', ')} WHERE id = ?`, ...args);
+      await raw.runAsync(`UPDATE waypoints SET ${sets.join(', ')} WHERE id = ?`, ...args);
     },
     async remove(id: number): Promise<void> {
-      await raw.runAsync('DELETE FROM headings WHERE id = ?', id);
+      await raw.runAsync('DELETE FROM waypoints WHERE id = ?', id);
     },
   };
 }
@@ -285,7 +289,7 @@ export function degreesRepo(raw: SQLite.SQLiteDatabase) {
     async setForDate(input: {
       assignedDate: string;
       action: string;
-      headingId?: number | null;
+      waypointId?: number | null;
       source: 'manual' | 'ai';
     }): Promise<Degree> {
       const existing = await raw.getFirstAsync<DegreeRow>(
@@ -294,9 +298,9 @@ export function degreesRepo(raw: SQLite.SQLiteDatabase) {
       );
       if (existing) {
         await raw.runAsync(
-          'UPDATE degrees SET action = ?, heading_id = ?, source = ? WHERE id = ?',
+          'UPDATE degrees SET action = ?, waypoint_id = ?, source = ? WHERE id = ?',
           input.action,
-          input.headingId ?? null,
+          input.waypointId ?? null,
           input.source,
           existing.id,
         );
@@ -308,16 +312,16 @@ export function degreesRepo(raw: SQLite.SQLiteDatabase) {
         return mapDegree(updated);
       }
       const result = await raw.runAsync(
-        `INSERT INTO degrees (heading_id, action, source, assigned_date, completed_at)
+        `INSERT INTO degrees (waypoint_id, action, source, assigned_date, completed_at)
          VALUES (?, ?, ?, ?, NULL)`,
-        input.headingId ?? null,
+        input.waypointId ?? null,
         input.action,
         input.source,
         input.assignedDate,
       );
       return {
         id: result.lastInsertRowId,
-        headingId: input.headingId ?? null,
+        waypointId: input.waypointId ?? null,
         action: input.action,
         source: input.source,
         assignedDate: input.assignedDate,
@@ -331,10 +335,10 @@ export function degreesRepo(raw: SQLite.SQLiteDatabase) {
         id,
       );
     },
-    async listByHeading(headingId: number): Promise<Degree[]> {
+    async listByWaypoint(waypointId: number): Promise<Degree[]> {
       const rows = await raw.getAllAsync<DegreeRow>(
-        'SELECT * FROM degrees WHERE heading_id = ? AND completed_at IS NOT NULL ORDER BY completed_at ASC',
-        headingId,
+        'SELECT * FROM degrees WHERE waypoint_id = ? AND completed_at IS NOT NULL ORDER BY completed_at ASC',
+        waypointId,
       );
       return rows.map(mapDegree);
     },
@@ -378,7 +382,7 @@ export function logEntriesRepo(raw: SQLite.SQLiteDatabase) {
   };
 }
 
-const TABLES_TO_RESET = ['log_entries', 'degrees', 'headings', 'north_stars', 'profile'];
+const TABLES_TO_RESET = ['log_entries', 'degrees', 'waypoints', 'north_stars', 'profile'];
 
 export async function resetAll(raw: SQLite.SQLiteDatabase): Promise<void> {
   await raw.withTransactionAsync(async () => {
@@ -394,7 +398,7 @@ export async function exportSnapshot(raw: SQLite.SQLiteDatabase): Promise<Export
   const version = await raw.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const profileRow = await raw.getFirstAsync<ProfileRow>('SELECT * FROM profile WHERE id = 1');
   const nsRows = await raw.getAllAsync<NorthStarRow>('SELECT * FROM north_stars');
-  const headingRows = await raw.getAllAsync<HeadingRow>('SELECT * FROM headings');
+  const waypointRows = await raw.getAllAsync<WaypointRow>('SELECT * FROM waypoints');
   const degreeRows = await raw.getAllAsync<DegreeRow>('SELECT * FROM degrees');
   const logRows = await raw.getAllAsync<LogEntryRow>('SELECT * FROM log_entries');
   return {
@@ -402,7 +406,7 @@ export async function exportSnapshot(raw: SQLite.SQLiteDatabase): Promise<Export
     exportedAt: toIsoTimestamp(new Date()),
     profile: profileRow ? mapProfile(profileRow) : null,
     northStars: nsRows.map(mapNorthStar),
-    headings: headingRows.map(mapHeading),
+    waypoints: waypointRows.map(mapWaypoint),
     degrees: degreeRows.map(mapDegree),
     logEntries: logRows.map(mapLogEntry),
   };

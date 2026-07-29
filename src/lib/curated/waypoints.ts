@@ -1,31 +1,31 @@
 /**
- * The curated headings library the free tier surfaces during onboarding
- * (and anywhere headings need to be suggested rather than typed from
+ * The curated waypoints library the free tier surfaces during onboarding
+ * (and anywhere waypoints need to be suggested rather than typed from
  * nothing — DESIGN §11.5). Each entry is a short, identity-shaped phrase
- * a user might tap-adopt as a life domain they want their North Star
- * lived through.
+ * a user might tap-adopt as a meaningful mark to steer toward on the way
+ * to their North Star.
  *
  * Voice per DESIGN §8: second person, present tense, warm, unhurried;
  * never coach-speak, never productivity jargon, never a cliché.
  *
- * Tagged against `ActionTag` so a heading adopted here matches cleanly
+ * Tagged against `ActionTag` so a waypoint adopted here matches cleanly
  * against the daily curated actions on home. Keep tag counts small —
  * over-tagging widens the match noise.
  *
- * The paid First Mate replaces this list with AI-generated headings
+ * The paid First Mate replaces this list with AI-generated waypoints
  * shaped to the user's North Star; the seam is at the screen level, so
  * the shape here stays the shape the AI has to conform to.
  */
 
 import type { ActionTag } from './actions';
 
-export type CuratedHeading = {
+export type CuratedWaypoint = {
   id: string;
   label: string;
   tags: readonly ActionTag[];
 };
 
-export const CURATED_HEADINGS: readonly CuratedHeading[] = [
+export const CURATED_WAYPOINTS: readonly CuratedWaypoint[] = [
   { id: 'water', label: 'Live near water', tags: ['nature', 'home'] },
   { id: 'trust', label: 'Be a parent my kids trust', tags: ['family', 'identity'] },
   { id: 'hands', label: 'Make something with my hands', tags: ['craft'] },

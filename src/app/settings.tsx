@@ -263,7 +263,7 @@ export default function Settings() {
   const deleteEverything = () => {
     Alert.alert(
       'Delete everything',
-      'This clears your profile, headings, degrees, and every log entry from this device.',
+      'This clears your profile, waypoints, degrees, and every log entry from this device.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

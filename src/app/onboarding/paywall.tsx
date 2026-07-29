@@ -11,7 +11,7 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
  *
  * The First Mate upgrade appears once the user has felt something true
  * about their own life (the counter, the weekends, their North Star,
- * their headings). It's positioned as an invitation, not a wall: bright
+ * their waypoints). It's positioned as an invitation, not a wall: bright
  * ground, three tier cards, and a first-class "Maybe later" that lands
  * you on home.
  *

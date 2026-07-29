@@ -16,7 +16,7 @@ import { LATEST_VERSION, MIGRATIONS } from './migrations';
 import {
   degreesRepo,
   exportSnapshot,
-  headingsRepo,
+  waypointsRepo,
   logEntriesRepo,
   northStarRepo,
   profileRepo,
@@ -27,7 +27,7 @@ import type { ExportSnapshot } from './types';
 export type Db = {
   profile: ReturnType<typeof profileRepo>;
   northStar: ReturnType<typeof northStarRepo>;
-  headings: ReturnType<typeof headingsRepo>;
+  waypoints: ReturnType<typeof waypointsRepo>;
   degrees: ReturnType<typeof degreesRepo>;
   logEntries: ReturnType<typeof logEntriesRepo>;
   exportAll: () => Promise<ExportSnapshot>;
@@ -47,7 +47,7 @@ export async function openDb(): Promise<Db> {
   const db: Db = {
     profile: profileRepo(raw),
     northStar: northStarRepo(raw),
-    headings: headingsRepo(raw),
+    waypoints: waypointsRepo(raw),
     degrees: degreesRepo(raw),
     logEntries: logEntriesRepo(raw),
     exportAll: () => exportSnapshot(raw),

@@ -6,7 +6,7 @@ const emptySnapshot: ExportSnapshot = {
   exportedAt: '2026-07-29T12:00:00.000Z',
   profile: null,
   northStars: [],
-  headings: [],
+  waypoints: [],
   degrees: [],
   logEntries: [],
 };
@@ -30,7 +30,7 @@ const populated: ExportSnapshot = {
       revisedAt: new Date('2026-01-15T00:00:00.000Z'),
     },
   ],
-  headings: [
+  waypoints: [
     { id: 1, northStarId: 1, label: 'Live near water', detail: null, sort: 0, active: true },
     {
       id: 2,
@@ -76,7 +76,7 @@ describe('buildLogPdfHtml', () => {
     expect(jan).not.toContain('SUMMER 44 of 80');
   });
 
-  it('includes the North Star, active headings, and log entries newest-first', () => {
+  it('includes the North Star, active waypoints, and log entries newest-first', () => {
     const html = buildLogPdfHtml(populated, new Date('2026-07-29T12:00:00.000Z'));
     expect(html).toContain('Live near water &amp; work on my own things');
     expect(html).toContain('Live near water');

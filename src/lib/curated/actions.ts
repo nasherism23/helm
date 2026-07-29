@@ -6,7 +6,7 @@
  * exclamation marks.
  *
  * Tagged so `suggestForToday` can bias selection toward whichever
- * of the user's headings the action supports. New actions should
+ * of the user's waypoints the action supports. New actions should
  * carry the fewest tags that honestly apply — over-tagging dilutes
  * the match.
  *

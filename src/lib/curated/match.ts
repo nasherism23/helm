@@ -1,10 +1,10 @@
 /**
- * Match user headings to curated action tags, then pick a
+ * Match user waypoints to curated action tags, then pick a
  * deterministic daily suggestion.
  *
- * `tagsForHeading` fuzzily maps a heading's label + optional detail to
+ * `tagsForWaypoint` fuzzily maps a waypoint's label + optional detail to
  * the taxonomy in `actions.ts`. Keyword hits, case-insensitive. A
- * heading with no hits contributes no tags — never a wrong bias — and
+ * waypoint with no hits contributes no tags — never a wrong bias — and
  * the caller falls back to the whole library.
  *
  * `suggestForToday` is pure and deterministic on `todayIsoDate`: same
@@ -109,7 +109,7 @@ const tokenize = (s: string): string[] =>
     .split(/[^a-z]+/)
     .filter((w) => w.length > 1);
 
-export const tagsForHeading = (input: { label: string; detail?: string | null }): ActionTag[] => {
+export const tagsForWaypoint = (input: { label: string; detail?: string | null }): ActionTag[] => {
   const words = new Set(tokenize(`${input.label} ${input.detail ?? ''}`));
   const tags: ActionTag[] = [];
   for (const [tag, keywords] of Object.entries(TAG_KEYWORDS) as [ActionTag, readonly string[]][]) {
@@ -132,20 +132,20 @@ const hashString = (s: string): number => {
 };
 
 export type SuggestInput = {
-  headings: readonly { label: string; detail?: string | null }[];
+  waypoints: readonly { label: string; detail?: string | null }[];
   todayIsoDate: string;
   recentActionIds?: readonly string[];
 };
 
 /**
  * Pick a curated action for today. Bias by tags derived from the
- * headings; avoid anything the user has recently seen; fall back to
+ * waypoints; avoid anything the user has recently seen; fall back to
  * the full library if the bias empties the pool.
  */
 export const suggestForToday = (input: SuggestInput): CuratedAction => {
   if (CURATED_ACTIONS.length === 0) throw new Error('curated library is empty');
   const recent = new Set(input.recentActionIds ?? []);
-  const preferred = new Set(input.headings.flatMap(tagsForHeading));
+  const preferred = new Set(input.waypoints.flatMap(tagsForWaypoint));
   const preferredPool = CURATED_ACTIONS.filter(
     (a) => a.tags.some((t) => preferred.has(t)) && !recent.has(a.id),
   );

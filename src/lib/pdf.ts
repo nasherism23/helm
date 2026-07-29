@@ -2,7 +2,7 @@
  * PDF export template — the "Save a readable copy" surface in Settings.
  *
  * A person-readable snapshot of the user's Helm: their North Star, their
- * headings, the current season counter with remaining stats, and every
+ * waypoints, the current season counter with remaining stats, and every
  * captain's log entry. Because it's rendered from HTML through
  * `expo-print`, this file is also a brand surface — the palette, type
  * hierarchy, and voice all match DESIGN §0–3.
@@ -127,18 +127,18 @@ const buildStyles = (): string => `
     color: ${colors.ink[900]};
     margin: 0;
   }
-  .headings-list { list-style: none; margin: 0; padding: 0; }
-  .headings-list li {
+  .waypoints-list { list-style: none; margin: 0; padding: 0; }
+  .waypoints-list li {
     padding: 6pt 0;
     border-top: 0.75pt solid ${colors.sea[100]};
   }
-  .headings-list li:first-child { border-top: 0; padding-top: 0; }
-  .heading-label {
+  .waypoints-list li:first-child { border-top: 0; padding-top: 0; }
+  .waypoint-label {
     font-family: Georgia, "Times New Roman", serif;
     font-size: 14pt;
     color: ${colors.ink[900]};
   }
-  .heading-detail {
+  .waypoint-detail {
     display: block;
     color: ${colors.ink[500]};
     font-size: 11pt;
@@ -175,7 +175,7 @@ const buildStyles = (): string => `
 export const buildLogPdfHtml = (snapshot: ExportSnapshot, now: Date = new Date()): string => {
   const profile = snapshot.profile;
   const northStar = activeNorthStarOf(snapshot.northStars);
-  const activeHeadings = snapshot.headings.filter((h) => h.active);
+  const activeWaypoints = snapshot.waypoints.filter((w) => w.active);
   const entries = [...snapshot.logEntries].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   );
@@ -209,18 +209,18 @@ export const buildLogPdfHtml = (snapshot: ExportSnapshot, now: Date = new Date()
     `
     : '';
 
-  const headingsBlock =
-    activeHeadings.length > 0
+  const waypointsBlock =
+    activeWaypoints.length > 0
       ? `
-      <section class="block headings">
-        <p class="section-eyebrow">Headings</p>
-        <ul class="headings-list">
-          ${activeHeadings
-            .map((h) => {
-              const detail = h.detail
-                ? `<span class="heading-detail">${escapeHtml(h.detail)}</span>`
+      <section class="block waypoints">
+        <p class="section-eyebrow">Waypoints</p>
+        <ul class="waypoints-list">
+          ${activeWaypoints
+            .map((w) => {
+              const detail = w.detail
+                ? `<span class="waypoint-detail">${escapeHtml(w.detail)}</span>`
                 : '';
-              return `<li><span class="heading-label">${escapeHtml(h.label)}</span>${detail}</li>`;
+              return `<li><span class="waypoint-label">${escapeHtml(w.label)}</span>${detail}</li>`;
             })
             .join('\n          ')}
         </ul>
@@ -267,7 +267,7 @@ export const buildLogPdfHtml = (snapshot: ExportSnapshot, now: Date = new Date()
     </div>
     ${northStarBlock}
     ${statsBlock}
-    ${headingsBlock}
+    ${waypointsBlock}
     ${entriesBlock}
     <p class="footer">A readable copy of your log. The complete backup lives in the data export.</p>
   </div>

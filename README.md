@@ -42,7 +42,7 @@ Paid tier (Phase 3):    device ─── Supabase
 ┌────────────────────┐        ┌──────────────────────────┐
 │  Expo app          │──JWT──►│  Postgres + RLS          │
 │  RevenueCat SDK    │        │  Edge Functions:         │
-└────────────────────┘        │    generate-headings     │
+└────────────────────┘        │    generate-waypoints    │
         ▲                     │    generate-degree       │
         │ webhook             │    weekly-reflection     │
         │                     └──────────────┬───────────┘
