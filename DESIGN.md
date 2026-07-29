@@ -85,7 +85,7 @@ Three faces, three jobs. All via `@expo-google-fonts`. The old high-contrast did
 | `body` | 17 / 26 | Plus Jakarta Sans 400 | Everything readable |
 | `body.strong` | 17 / 26 | Plus Jakarta Sans 600 | Today's degree action |
 | `caption` | 13 / 18 | Plus Jakarta Sans 500, +0.04em | Section labels, small print |
-| `data` | 13 / 18 | Plex Mono 400, +0.08em | `SUMMER 43 of 75`, dates, bearings |
+| `data` | 13 / 18 | Plex Mono 400, +0.08em | `SUMMER 43 / 75`, dates, bearings |
 
 Letterspace `caption` and `data` in uppercase. The jump from `hero`/`display` down to `body` should be dramatic — big things are big, quiet things are small, nothing lives in the mushy middle.
 
@@ -102,7 +102,7 @@ Same logic as always, now lit by the sun:
 - Seasons remaining: soft `sea.200` — present but quiet, the water ahead
 - The current season: `sun.500`, clearly heavier and slightly longer — the sun on the water, the *now*
 - The needle sits inside, pointing at your North Star bearing — clean, confident, gold-tipped
-- Center: the ordinal number in `hero` (this is the hero element), `SUMMER 43 of 75` label in `data` above or below it, North Star text in `display` beneath
+- Center: the ordinal number in `hero` (this is the hero element), `SUMMER 43 / 75` label in `data` above or below it, North Star text in `display` beneath
 
 It should read as a **bright compass in sunlight** — sea-glass and gold on white — not brass in a cabin. A glance answers both questions: how much water is ahead, and which way am I pointed.
 
@@ -140,7 +140,7 @@ Every screen obeys the taste layer (§11): **one hero element, dramatically size
 
 **Captain's Log** — the calmer `sand.100` surface. Entries newest first, `ink.900` body, separated by soft `sand.200` hairlines, dates in `data` at `ink.500`. Weekly First Mate reflections sit in the same stream, marked by a small `sun.500` rule at the left edge. Clean and warm — no cards-in-cards, no bubbles, no avatars. Writing here feels like a quiet moment below deck, still in daylight.
 
-**Share card** — 1080×1350. Bright `sky.50`→`sea.100` sun-on-water ground, the season ring large and precise, the ordinal huge in `hero`, `SUMMER 43 of 75` in mono, North Star line in Fraunces beneath, `Helm` wordmark small at the bottom. This is the distribution engine — it must stop a thumb in a bright, hopeful way and survive screenshot/compression/thumbnail: high contrast against the light ground, nothing under 2px, no text under 24px at export scale. It should look like *someone's dream, posted* — not a mortality stat.
+**Share card** — 1080×1350. Bright `sky.50`→`sea.100` sun-on-water ground, the season ring large and precise, the ordinal huge in `hero`, `SUMMER 43 / 75` in mono, North Star line in Fraunces beneath, `Helm` wordmark small at the bottom. This is the distribution engine — it must stop a thumb in a bright, hopeful way and survive screenshot/compression/thumbnail: high contrast against the light ground, nothing under 2px, no text under 24px at export scale. It should look like *someone's dream, posted* — not a mortality stat.
 
 **Settings** — bright, plain list, generous spacing. `Export your log` and `Delete everything` (destructive action in `drift.300`/`coral.400`, never red; confirms in plain warm words, no scary modal).
 
@@ -188,6 +188,23 @@ If the first three aren't good enough that you'd proudly post the card, don't bu
 
 ---
 
+## 10.5 The Journey Map (planned feature — not yet built)
+
+A signature feature to build **after** the core free app is solid. Capturing the direction now so it's not lost and so it's executed reference-first (like the icon), not cold.
+
+**What it is:** a warm, adventurous-but-premium map that lays out the user's journey — a starting point, their Waypoints as marked stops along a route, and their North Star as the destination. It appears just after onboarding as a visual payoff that assembles the user's own inputs (North Star + waypoints) into a picture of their voyage. It teaches the whole mental model — destination → waypoints → the path between — in one glance, with no text. Over time it becomes a living progress surface: waypoints light up / get marked as the user completes steps toward them, turning progress into something worth coming back for.
+
+**Why it matters:** it's the clearest possible explanation of the app's model (the thing users kept finding confusing in words), and it gives progress an emotional home far better than a bare progress line. It leans into the hopeful, adventurous brand.
+
+**Style — the critical call:** warm and adventurous but still premium. NOT a cartoon pirate map (dashed lines, comic X, childish) — that would clash hard with the sea-glass premium brand. Think a refined, slightly weathered nautical chart with warmth: an elegant route line, tasteful waypoint markers, the North Star as a considered destination mark, in the app's sea-glass/sun palette. Adventure of a treasure map, craft of a real chart. Per §11 (taste layer) throughout, and §11.8 — steal the *structure* of a treasure map (start, path, marked stops, destination), never the cartoon skin.
+
+**Scope, phased:**
+1. **First: a beautiful STATIC map** of the user's journey — start, their actual waypoints, destination, connected by a route. Get the look world-class before any motion. This is the achievable, high-value first version.
+2. **Later: animation** — the route drawing in, waypoints settling (per §11.9 considered-motion).
+3. **Later still: achievement-reactive** — waypoints visibly change/light as steps are completed, as ongoing motivation.
+
+**Execution note:** this is the most ambitious visual in the app — closer in size to the season ring than a polish tweak, and exactly the kind of thing that comes back as slop if built cold. Treat it like the icon: decide the visual reference first, build the static version, iterate on the look before adding motion. Its own focused session, not bolted onto other work.
+
 ## 11. The Taste Layer (how to make it world-class, not slop)
 
 Tokens make an app *consistent*. These rules make it *good*. Every screen is checked against them before it's called done. This section is as binding as the color table.
@@ -207,5 +224,7 @@ Tokens make an app *consistent*. These rules make it *good*. Every screen is che
 **7. The instrument is real, never an icon.** The compass reads like a genuine, considered instrument in sunlight — clean geometry, confident color, correct proportion — not a clip-art compass or an emoji. If it looks decorative rather than functional, it's wrong.
 
 **8. Steal the bones, not the skin.** When working from a reference, take its *structure* — hierarchy, spacing, restraint, depth — never its palette or mood. Helm's mood is bright sea-glass daylight and forward hope. A reference's blue-tech or dark-moody skin never overrides that.
+
+**9. Considered motion is part of the premium feel — but rare and meaningful, never decorative.** Elements that *draw or settle into being* rather than popping in flat are a signature of the app's craft — the season ticks appearing one at a time in the counter reveal (§5) is the reference example: it feels physical and intentional, and it fits the "charting your course" metaphor rather than just decorating. Extend this treatment deliberately to a few high-value moments, not everywhere. The reason it lands is that it's *rare* — if every element on every screen animates, it goes from premium to busy and slow. So: a small entrance/settle animation at moments that carry weight; static everywhere else. When building a new surface, ask whether one considered animation would make it feel more crafted — and if the honest answer is no, leave it still. Priority surfaces to carry this: the **share card assembling when opened** (the ring, then the number, then the North Star settling in — it's the distribution artifact, worth the polish) and **degree cards settling in** rather than appearing instantly. Respect `prefers-reduced-motion` everywhere (§5): these are enhancements, never load-bearing.
 
 **The test for any screen:** does it feel like a bright, hopeful morning on the water, with one clear thing to look at and room to breathe? If yes, ship it. If it feels heavy, busy, flat, cramped, or solemn — it's not done, regardless of how correct the code is.
