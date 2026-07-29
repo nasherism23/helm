@@ -60,6 +60,12 @@ type Props = {
    * SVG ticks. Static callers omit this and the overlay renders as-is.
    */
   centerStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
+  /**
+   * Optional animated style layered onto the North Star line only, so a
+   * caller can stagger the NS entrance separately from the ordinal
+   * without restructuring the center stack. Sibling to `centerStyle`.
+   */
+  northStarStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
 };
 
 const DEFAULT_SIZE = 320;
@@ -105,6 +111,7 @@ export function SeasonRing({
   size = DEFAULT_SIZE,
   revealCount,
   centerStyle,
+  northStarStyle,
 }: Props) {
   const { season, ordinal } = currentSeasonOrdinal(birthdate, now);
   const geometry = computeRingGeometry(ordinal, lifeExpectancy);
@@ -116,7 +123,7 @@ export function SeasonRing({
   const thinStroke = size * THIN_TICK_STROKE_RATIO;
 
   const numberStyle = size >= HERO_SIZE_THRESHOLD ? typography.hero : typography.display;
-  const northStarStyle = size >= HERO_SIZE_THRESHOLD ? typography.display : typography.title;
+  const northStarFace = size >= HERO_SIZE_THRESHOLD ? typography.display : typography.title;
   const labelStyle = size >= HERO_SIZE_THRESHOLD ? styles.labelLarge : styles.label;
 
   const visibleTicks =
@@ -171,31 +178,33 @@ export function SeasonRing({
           <Text style={styles.bonusLabel}>{pastExpectancyLabel}</Text>
         ) : null}
         {northStar ? (
-          <Text
-            numberOfLines={NORTH_STAR_MAX_LINES}
-            adjustsFontSizeToFit
-            minimumFontScale={NORTH_STAR_MIN_SCALE}
-            ellipsizeMode="tail"
-            style={[
-              styles.northStar,
-              {
-                fontFamily: northStarStyle.family,
-                fontSize: northStarStyle.fontSize,
-                lineHeight: northStarStyle.lineHeight,
-                maxWidth: size * NORTH_STAR_MAX_WIDTH_RATIO,
-                // Cap the fit-zone height to two lines of the chosen
-                // face. Without this, adjustsFontSizeToFit only bounds
-                // by width — a long NS at 24pt was rendering two lines
-                // whose descenders bled into the needle tail's inner
-                // edge (DESIGN §4, needle SAFE_INNER_RATIO). Bounding
-                // height too keeps the whole centre stack clear of
-                // the tail even for the longest star.
-                maxHeight: northStarStyle.lineHeight * NORTH_STAR_MAX_LINES,
-              },
-            ]}
-          >
-            {northStar}
-          </Text>
+          <Animated.View style={northStarStyle}>
+            <Text
+              numberOfLines={NORTH_STAR_MAX_LINES}
+              adjustsFontSizeToFit
+              minimumFontScale={NORTH_STAR_MIN_SCALE}
+              ellipsizeMode="tail"
+              style={[
+                styles.northStar,
+                {
+                  fontFamily: northStarFace.family,
+                  fontSize: northStarFace.fontSize,
+                  lineHeight: northStarFace.lineHeight,
+                  maxWidth: size * NORTH_STAR_MAX_WIDTH_RATIO,
+                  // Cap the fit-zone height to two lines of the chosen
+                  // face. Without this, adjustsFontSizeToFit only bounds
+                  // by width — a long NS at 24pt was rendering two lines
+                  // whose descenders bled into the needle tail's inner
+                  // edge (DESIGN §4, needle SAFE_INNER_RATIO). Bounding
+                  // height too keeps the whole centre stack clear of
+                  // the tail even for the longest star.
+                  maxHeight: northStarFace.lineHeight * NORTH_STAR_MAX_LINES,
+                },
+              ]}
+            >
+              {northStar}
+            </Text>
+          </Animated.View>
         ) : null}
       </Animated.View>
     </View>

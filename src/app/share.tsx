@@ -30,6 +30,7 @@ export default function Share() {
   const [northStar, setNorthStar] = useState<NorthStar | null>(null);
   const [status, setStatus] = useState<'idle' | 'capturing' | 'sharing' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [captureRequested, setCaptureRequested] = useState(false);
   const cardRef = useRef<View>(null);
   const now = useRef(new Date()).current;
   const { width: screenWidth } = useWindowDimensions();
@@ -51,6 +52,14 @@ export default function Share() {
     setStatus('capturing');
     setErrorMessage(null);
     try {
+      // Snap the entrance animation to its final frame before capture
+      // so a fast tap can never freeze a mid-fade opacity into the PNG.
+      // Two frames give the shared-value writes time to reach the UI
+      // thread before view-shot reads the layer tree.
+      setCaptureRequested(true);
+      await new Promise((r) => requestAnimationFrame(r));
+      await new Promise((r) => requestAnimationFrame(r));
+
       const uri = await captureRef(cardRef, {
         format: 'png',
         quality: 1,
@@ -124,6 +133,8 @@ export default function Share() {
               lifeExpectancy={profile.lifeExpectancy}
               now={now}
               northStar={northStar?.text ?? null}
+              assembleOnMount
+              skipAssemble={captureRequested}
             />
           </View>
         </View>
