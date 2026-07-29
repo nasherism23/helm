@@ -83,6 +83,11 @@ const HERO_SIZE_THRESHOLD = 640;
 // North Star kept inside the horizontal safe zone so it never touches the
 // tick rim.
 const NORTH_STAR_MAX_WIDTH_RATIO = 0.62;
+// Allow up to two lines, then shrink to fit. Floor set high enough that
+// even at the smallest scale the NS still reads as body copy, not
+// footnote — a long dream is still worth reading.
+const NORTH_STAR_MAX_LINES = 2;
+const NORTH_STAR_MIN_SCALE = 0.55;
 
 const SEASON_LABEL: Record<Season, string> = {
   spring: 'SPRING',
@@ -167,7 +172,9 @@ export function SeasonRing({
         ) : null}
         {northStar ? (
           <Text
-            numberOfLines={2}
+            numberOfLines={NORTH_STAR_MAX_LINES}
+            adjustsFontSizeToFit
+            minimumFontScale={NORTH_STAR_MIN_SCALE}
             ellipsizeMode="tail"
             style={[
               styles.northStar,
@@ -176,6 +183,14 @@ export function SeasonRing({
                 fontSize: northStarStyle.fontSize,
                 lineHeight: northStarStyle.lineHeight,
                 maxWidth: size * NORTH_STAR_MAX_WIDTH_RATIO,
+                // Cap the fit-zone height to two lines of the chosen
+                // face. Without this, adjustsFontSizeToFit only bounds
+                // by width — a long NS at 24pt was rendering two lines
+                // whose descenders bled into the needle tail's inner
+                // edge (DESIGN §4, needle SAFE_INNER_RATIO). Bounding
+                // height too keeps the whole centre stack clear of
+                // the tail even for the longest star.
+                maxHeight: northStarStyle.lineHeight * NORTH_STAR_MAX_LINES,
               },
             ]}
           >
@@ -277,6 +292,9 @@ const styles = StyleSheet.create({
   northStar: {
     color: colors.ink[900],
     textAlign: 'center',
-    marginTop: 16,
+    // Trimmed from 16 → 12 to give the whole stack a little more room
+    // above the needle tail; combined with the height cap above, the
+    // descenders of a long two-line star now clear the tail cleanly.
+    marginTop: 12,
   },
 });

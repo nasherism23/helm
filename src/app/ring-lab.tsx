@@ -60,11 +60,27 @@ const FIXTURES: readonly Fixture[] = [
     lifeExpectancy: 100,
   },
   {
-    label: 'With bearing and North Star',
+    label: 'North Star — short (1 line, full size)',
+    birthdate: new Date(Date.UTC(1991, 3, 12)),
+    lifeExpectancy: 75,
+    northStar: 'Live near water',
+    bearing: 72,
+  },
+  {
+    label: 'North Star — medium (2 lines, full size)',
     birthdate: new Date(Date.UTC(1991, 3, 12)),
     lifeExpectancy: 75,
     northStar: 'Be a father my kids trust',
     bearing: 72,
+  },
+  {
+    // Bearing 0 puts the tail dead south — straight down through the
+    // North Star line, which is where the descender collision surfaced.
+    label: 'North Star — long (auto-shrinks, tail straight-down)',
+    birthdate: new Date(Date.UTC(1991, 3, 12)),
+    lifeExpectancy: 75,
+    northStar: 'Learn to sail and spend the golden years of my life on open water',
+    bearing: 0,
   },
   {
     label: 'Share-card scale — 1080px (scroll horizontally)',
