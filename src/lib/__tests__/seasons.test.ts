@@ -149,6 +149,26 @@ describe('currentSeasonOrdinal', () => {
     expect(currentSeasonOrdinal(birth, now)).toEqual({ season: 'winter', ordinal: 37 });
   });
 
+  // The SeasonRing counter label reads `{season word} {ordinal} of
+  // {lifeExpectancy}` and the season word is looked up from the tuple
+  // this returns. These four cases lock in that every season maps to a
+  // distinct word so a winter test on device never renders "SUMMER 46".
+  it('returns spring for a spring date, counting from birth', () => {
+    // Born Apr 10, 1985 → their first spring is 1985. Apr 15, 2026 is
+    // their 42nd spring (1985 + 41 = 2026).
+    const birth = utc('1985-04-10T00:00:00Z');
+    const now = utc('2026-04-15T00:00:00Z');
+    expect(currentSeasonOrdinal(birth, now)).toEqual({ season: 'spring', ordinal: 42 });
+  });
+
+  it('returns fall for a fall date, counting from birth', () => {
+    // Born Oct 3, 1990 → their first fall is 1990. Oct 20, 2026 is
+    // their 37th fall (1990 + 36 = 2026).
+    const birth = utc('1990-10-03T00:00:00Z');
+    const now = utc('2026-10-20T00:00:00Z');
+    expect(currentSeasonOrdinal(birth, now)).toEqual({ season: 'fall', ordinal: 37 });
+  });
+
   it('is stable across UTC times on the same calendar day', () => {
     const birth = utc('1985-04-10T00:00:00Z');
     const morning = utc('2026-07-20T01:00:00Z');

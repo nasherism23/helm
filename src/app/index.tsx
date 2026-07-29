@@ -187,7 +187,11 @@ export default function Home() {
                 <Pressable
                   onPress={markDone}
                   disabled={busy}
-                  style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.primary,
+                    styles.primaryMarkDone,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text style={styles.primaryLabel}>Mark done</Text>
                 </Pressable>
@@ -246,13 +250,13 @@ export default function Home() {
             <>
               <Text style={styles.cardEyebrow}>Today</Text>
               <Text style={styles.degreeText}>{suggestion.text}</Text>
-              <View style={styles.rowActions}>
+              <View style={styles.stackActions}>
                 <Pressable
                   onPress={useSuggestion}
                   disabled={busy}
                   style={({ pressed }) => [
                     styles.primary,
-                    styles.primaryInRow,
+                    styles.primaryStretch,
                     pressed && styles.pressed,
                   ]}
                 >
@@ -260,7 +264,11 @@ export default function Home() {
                 </Pressable>
                 <Pressable
                   onPress={() => setLibraryOpen(true)}
-                  style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.secondary,
+                    styles.secondaryStretch,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text style={styles.secondaryLabel}>Pick another</Text>
                 </Pressable>
@@ -423,7 +431,8 @@ const styles = StyleSheet.create({
   card: {
     marginTop: spacing.hero,
     marginHorizontal: spacing.gutter,
-    padding: spacing.s8,
+    paddingHorizontal: spacing.s8,
+    paddingVertical: spacing.s10,
     backgroundColor: colors.foam[0],
     borderRadius: radii.card,
     // Soft warm daylight lift, not a dark drop shadow (DESIGN §7).
@@ -491,6 +500,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.s4,
   },
+  stackActions: {
+    marginTop: spacing.s6,
+    gap: spacing.s3,
+  },
   primary: {
     alignItems: 'center',
     paddingVertical: spacing.s4,
@@ -500,6 +513,20 @@ const styles = StyleSheet.create({
   },
   primaryInRow: {
     flex: 1,
+  },
+  primaryStretch: {
+    alignSelf: 'stretch',
+  },
+  // "Mark done" sits in the has-degree card directly below the action
+  // paragraph; the paragraph has no bottom margin of its own, so the
+  // button carries the whole gap. `hero`-sized breathing per DESIGN §7.
+  primaryMarkDone: {
+    marginTop: spacing.s8,
+    alignSelf: 'stretch',
+  },
+  secondaryStretch: {
+    flex: 0,
+    alignSelf: 'stretch',
   },
   primaryLabel: {
     // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
@@ -541,7 +568,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   doneNote: {
-    marginTop: spacing.s4,
+    marginTop: spacing.s8,
     color: colors.sun[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,

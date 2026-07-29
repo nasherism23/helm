@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -7,19 +8,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
 import type { Profile } from '@/lib/db/types';
+import { buildLogPdfHtml } from '@/lib/pdf';
 import { useHelmFonts } from '@/theme/fonts';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * Settings — DESIGN §6 / AGENTS §9.
  *
- * Plain list, no icons. Includes daily prompt time editing, `Export
- * your log` (a JSON snapshot of every table sent through the share
- * sheet), and `Delete everything` — rendered in `coral.400`, not red,
- * because this app has no red anywhere; coral gives the action the
- * warmth of "care needed" without the alarm of red. Confirms in plain
- * warm words on the native Alert with the default (non-destructive)
- * button style so iOS doesn't repaint it red on our behalf.
+ * Plain list, no icons. Includes daily prompt time editing, two data
+ * exports (a readable PDF and a complete JSON backup), and `Delete
+ * everything` — rendered in `coral.400`, not red, because this app has
+ * no red anywhere; coral gives the action the warmth of "care needed"
+ * without the alarm of red. Confirms in plain warm words on the native
+ * Alert with the default (non-destructive) button style so iOS doesn't
+ * repaint it red on our behalf.
+ *
+ * The PDF is for reading, printing, and keeping — a brand surface. The
+ * JSON export is the restorable backup — same shape as `ExportSnapshot`,
+ * suitable for moving to another device.
  */
 
 export default function Settings() {
@@ -65,12 +71,34 @@ export default function Settings() {
     }
   };
 
-  const exportLog = async () => {
+  const saveReadableCopy = async () => {
     setStatus(null);
     try {
       const db = await openDb();
       const snapshot = await db.exportAll();
-      const file = new File(Paths.cache, `helm-export-${Date.now()}.json`);
+      const html = buildLogPdfHtml(snapshot, new Date());
+      const { uri } = await Print.printToFileAsync({ html });
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        setStatus('Sharing isn’t available on this device.');
+        return;
+      }
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/pdf',
+        dialogTitle: 'Helm — your log',
+        UTI: 'com.adobe.pdf',
+      });
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : 'Save failed.');
+    }
+  };
+
+  const backUpData = async () => {
+    setStatus(null);
+    try {
+      const db = await openDb();
+      const snapshot = await db.exportAll();
+      const file = new File(Paths.cache, `helm-backup-${Date.now()}.json`);
       file.create();
       file.write(JSON.stringify(snapshot, null, 2));
       const canShare = await Sharing.isAvailableAsync();
@@ -80,11 +108,11 @@ export default function Settings() {
       }
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
-        dialogTitle: 'Helm export',
+        dialogTitle: 'Helm — full backup',
         UTI: 'public.json',
       });
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Export failed.');
+      setStatus(e instanceof Error ? e.message : 'Backup failed.');
     }
   };
 
@@ -141,11 +169,22 @@ export default function Settings() {
 
         <Text style={[styles.sectionLabel, styles.spaced]}>Your data</Text>
         <Pressable
-          onPress={exportLog}
+          onPress={saveReadableCopy}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
-          <Text style={styles.rowLabel}>Export your log</Text>
-          <Text style={styles.rowHint}>Sends a JSON snapshot through the share sheet.</Text>
+          <Text style={styles.rowLabel}>Save a readable copy</Text>
+          <Text style={styles.rowHint}>
+            A printable PDF of your North Star, headings, season stats, and every log entry.
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={backUpData}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+          <Text style={styles.rowLabel}>Back up your data</Text>
+          <Text style={styles.rowHint}>
+            A complete backup you can keep safe or restore on another device.
+          </Text>
         </Pressable>
         <Pressable
           onPress={deleteEverything}

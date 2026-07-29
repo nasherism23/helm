@@ -4,7 +4,7 @@
  * Given how many instances of the current season the user has lived
  * (`ordinal`, 1-indexed and inclusive of the current one) and how many
  * total instances the expected span covers (`span` = lifeExpectancy in
- * years — the denominator in `SUMMER 43 / 75`), return one entry per
+ * years — the denominator in `SUMMER 43 of 75`), return one entry per
  * tick around the rim, with the angle at which to draw it and its
  * visual role.
  *

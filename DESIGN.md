@@ -85,7 +85,7 @@ Three faces, three jobs. All via `@expo-google-fonts`. The old high-contrast did
 | `body` | 17 / 26 | Plus Jakarta Sans 400 | Everything readable |
 | `body.strong` | 17 / 26 | Plus Jakarta Sans 600 | Today's degree action |
 | `caption` | 13 / 18 | Plus Jakarta Sans 500, +0.04em | Section labels, small print |
-| `data` | 13 / 18 | Plex Mono 400, +0.08em | `SUMMER 43 / 75`, dates, bearings |
+| `data` | 13 / 18 | Plex Mono 400, +0.08em | `SUMMER 43 of 75`, dates, bearings |
 
 Letterspace `caption` and `data` in uppercase. The jump from `hero`/`display` down to `body` should be dramatic — big things are big, quiet things are small, nothing lives in the mushy middle.
 
@@ -102,7 +102,7 @@ Same logic as always, now lit by the sun:
 - Seasons remaining: soft `sea.200` — present but quiet, the water ahead
 - The current season: `sun.500`, clearly heavier and slightly longer — the sun on the water, the *now*
 - The needle sits inside, pointing at your North Star bearing — clean, confident, gold-tipped
-- Center: the ordinal number in `hero` (this is the hero element), `SUMMER 43 / 75` label in `data` above or below it, North Star text in `display` beneath
+- Center: the ordinal number in `hero` (this is the hero element), `SUMMER 43 of 75` label in `data` above or below it, North Star text in `display` beneath
 
 It should read as a **bright compass in sunlight** — sea-glass and gold on white — not brass in a cabin. A glance answers both questions: how much water is ahead, and which way am I pointed.
 
@@ -140,7 +140,7 @@ Every screen obeys the taste layer (§11): **one hero element, dramatically size
 
 **Captain's Log** — the calmer `sand.100` surface. Entries newest first, `ink.900` body, separated by soft `sand.200` hairlines, dates in `data` at `ink.500`. Weekly First Mate reflections sit in the same stream, marked by a small `sun.500` rule at the left edge. Clean and warm — no cards-in-cards, no bubbles, no avatars. Writing here feels like a quiet moment below deck, still in daylight.
 
-**Share card** — 1080×1350. Bright `sky.50`→`sea.100` sun-on-water ground, the season ring large and precise, the ordinal huge in `hero`, `SUMMER 43 / 75` in mono, North Star line in Fraunces beneath, `Helm` wordmark small at the bottom. This is the distribution engine — it must stop a thumb in a bright, hopeful way and survive screenshot/compression/thumbnail: high contrast against the light ground, nothing under 2px, no text under 24px at export scale. It should look like *someone's dream, posted* — not a mortality stat.
+**Share card** — 1080×1350. Bright `sky.50`→`sea.100` sun-on-water ground, the season ring large and precise, the ordinal huge in `hero`, `SUMMER 43 of 75` in mono, North Star line in Fraunces beneath, `Helm` wordmark small at the bottom. This is the distribution engine — it must stop a thumb in a bright, hopeful way and survive screenshot/compression/thumbnail: high contrast against the light ground, nothing under 2px, no text under 24px at export scale. It should look like *someone's dream, posted* — not a mortality stat.
 
 **Settings** — bright, plain list, generous spacing. `Export your log` and `Delete everything` (destructive action in `drift.300`/`coral.400`, never red; confirms in plain warm words, no scary modal).
 

@@ -11,7 +11,7 @@ import { colors, spacing, typography } from '@/theme/tokens';
  * 1080×1350. A bright sky.50→sea.100 sun-on-water gradient carries the
  * ground; the season ring lands as an object, large enough to read as
  * itself rather than an ornament, with the hero ordinal, the mono
- * `SUMMER 43 / 75` label, and the North Star line in Fraunces all
+ * `SUMMER 43 of 75` label, and the North Star line in Fraunces all
  * inside the ring per §4. A small `HELM` wordmark sits at the bottom.
  *
  * Rendered at true size so react-native-view-shot captures a native

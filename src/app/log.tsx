@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { openDb } from '@/lib/db';
 import type { LogEntry } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, spacing, typography } from '@/theme/tokens';
 
 /**
  * Captain's Log — DESIGN §6. The one calmer surface in the app.
@@ -73,7 +73,7 @@ export default function Log() {
           onPress={() => setComposerOpen(true)}
           style={({ pressed }) => [styles.openComposer, pressed && styles.pressed]}
         >
-          <Text style={styles.openComposerLabel}>Write in the log</Text>
+          <Text style={styles.openComposerLabel}>+ Write in the log</Text>
         </Pressable>
 
         <View style={styles.stream}>
@@ -253,20 +253,15 @@ const styles = StyleSheet.create({
     textTransform: typography.caption.textTransform,
   },
   openComposer: {
-    marginBottom: spacing.hero,
-    paddingVertical: spacing.s5,
-    paddingHorizontal: spacing.s6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.sun[500],
-    alignSelf: 'stretch',
-    alignItems: 'center',
+    marginBottom: spacing.section,
+    paddingVertical: spacing.s3,
+    alignSelf: 'flex-start',
   },
   openComposerLabel: {
-    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
-    color: colors.ink[900],
-    fontFamily: typography.bodyStrong.family,
-    fontSize: typography.bodyStrong.fontSize,
-    lineHeight: typography.bodyStrong.lineHeight,
+    color: colors.sea[600],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
   },
   emptyBody: {
     color: colors.ink[500],

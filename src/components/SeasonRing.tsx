@@ -19,7 +19,7 @@ import { computeRingGeometry, type Tick } from './seasonRingGeometry';
  * anywhere in the app.
  *
  * At the centre: the ordinal number in `hero`, dominant; below it, the
- * `SUMMER 43 / 75` label in `data`; and the North Star text in `display`
+ * `SUMMER 43 of 75` label in `data`; and the North Star text in `display`
  * beneath — capped at two lines so a wrapping star never overflows the
  * ring's visual bounds and bleeds onto the surface beneath.
  *
@@ -32,7 +32,7 @@ import { computeRingGeometry, type Tick } from './seasonRingGeometry';
 
 type Props = {
   birthdate: Date;
-  /** Life expectancy in years — the denominator in `SUMMER 43 / 75`. */
+  /** Life expectancy in years — the denominator in `SUMMER 43 of 75`. */
   lifeExpectancy: number;
   now: Date;
   /** Rendered beneath the counter. Omitted → no line. */
@@ -41,7 +41,7 @@ type Props = {
    * Extension point for the softer past-expectancy voice (DESIGN §8).
    * When the user has out-lived their expected span and this prop is
    * provided, it renders as a caption under the count. Leaving it empty
-   * gives the stark, truthful reading (`SUMMER 92 / 75`) — the default
+   * gives the stark, truthful reading (`SUMMER 92 of 75`) — the default
    * until product copy for the bonus-round variant is written.
    */
   pastExpectancyLabel?: string;
@@ -160,7 +160,7 @@ export function SeasonRing({
           {ordinal}
         </Text>
         <Text style={labelStyle}>
-          {SEASON_LABEL[season]} {ordinal} / {lifeExpectancy}
+          {SEASON_LABEL[season]} {ordinal} of {lifeExpectancy}
         </Text>
         {geometry.pastExpectancy && pastExpectancyLabel ? (
           <Text style={styles.bonusLabel}>{pastExpectancyLabel}</Text>

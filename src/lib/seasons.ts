@@ -143,7 +143,7 @@ export const seasonsRemaining = (
  * season a newborn is born into counts as their first — even if they
  * were born on its last day.
  *
- * Display invariant: the counter reads `SUMMER 43 / 75`, where the
+ * Display invariant: the counter reads `SUMMER 43 of 75`, where the
  * denominator is `lifeExpectancy` in years, unchanged across seasons.
  * That works because there is exactly one instance of each season per
  * year, so the expected count of the current season type equals the
