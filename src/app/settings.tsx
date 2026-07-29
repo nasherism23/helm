@@ -16,8 +16,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
-import type { Profile } from '@/lib/db/types';
+import type { ExportSnapshot, Profile } from '@/lib/db/types';
 import { buildLogPdfHtml } from '@/lib/pdf';
+import { saveToDeviceAndroid, utf8ToBase64 } from '@/lib/saveToDevice';
 import { useHelmFonts } from '@/theme/fonts';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
@@ -32,30 +33,92 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
  * Alert with the default (non-destructive) button style so iOS doesn't
  * repaint it red on our behalf.
  *
- * The PDF is for reading, printing, and keeping — a brand surface. The
+ * The PDF is a brand surface for reading, printing, and keeping. The
  * JSON export is the restorable backup — same shape as `ExportSnapshot`,
  * suitable for moving to another device.
  *
- * Both exports write a branded, dated file (`Helm-Log-YYYY-MM-DD.pdf`,
- * `Helm-Backup-YYYY-MM-DD.json`) to the app's document directory before
- * offering to share. On Android under scoped storage we can't silently
- * drop a file into `/Downloads` without SAF; the share sheet's built-in
- * `Save to Files` / `Save to Downloads` is the practical route for
- * getting the file into a user-visible place.
+ * Save flow branches on platform:
+ * - **Android** uses the Storage Access Framework (`expo-file-system`
+ *   legacy `StorageAccessFramework`) to drop the file directly into a
+ *   folder the user picks. The granted directory URI is persisted in
+ *   `prefs.json` so subsequent saves land in the same place without a
+ *   picker. A separate `Send` row wraps the share sheet for email /
+ *   cloud upload flows.
+ * - **iOS** uses the share sheet (`expo-sharing`) which surfaces
+ *   `Save to Files` alongside every messaging / mail target, so a
+ *   single `Save a readable copy` row covers both save and send.
  */
 
 const pad2 = (n: number): string => n.toString().padStart(2, '0');
 const filenameDate = (d: Date): string =>
   `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
-// On Android, the app's document directory is not user-visible in a
-// file manager without SAF; the honest thing to say is that the file
-// exists and can be shared out. iOS Files can show it if
-// `UIFileSharingEnabled` is set, but we don't rely on that here.
-const savedStatus =
-  Platform.OS === 'android'
-    ? 'Saved on this device. Use the share sheet to keep a copy in Files or Downloads.'
-    : 'Saved on this device. Use the share sheet to keep a copy anywhere.';
+const PDF_MIME = 'application/pdf';
+const JSON_MIME = 'application/json';
+
+type PdfExport = { filename: string; base64: string; tempUri: string };
+type JsonExport = { filename: string; base64: string; text: string };
+
+async function buildPdfExport(now: Date): Promise<PdfExport> {
+  const db = await openDb();
+  const snapshot = await db.exportAll();
+  const html = buildLogPdfHtml(snapshot, now);
+  const printed = await Print.printToFileAsync({ html, base64: true });
+  if (!printed.base64 || printed.base64.length === 0) {
+    throw new Error('The PDF came back empty. Try again.');
+  }
+  return {
+    filename: `Helm-Log-${filenameDate(now)}.pdf`,
+    base64: printed.base64,
+    tempUri: printed.uri,
+  };
+}
+
+async function buildJsonExport(now: Date): Promise<JsonExport> {
+  const db = await openDb();
+  const snapshot: ExportSnapshot = await db.exportAll();
+  const text = JSON.stringify(snapshot, null, 2);
+  return {
+    filename: `Helm-Backup-${filenameDate(now)}.json`,
+    base64: utf8ToBase64(text),
+    text,
+  };
+}
+
+function deleteQuietly(uri: string): void {
+  try {
+    new File(uri).delete();
+  } catch {
+    // No-op — best-effort cleanup of temp artefacts; the OS reclaims
+    // the cache dir on its own schedule if this fails.
+  }
+}
+
+// iOS path: write into the app document dir under the branded name and
+// hand the URI to expo-sharing. `Save to Files` lives inside that share
+// sheet, so one action covers save + send.
+async function shareFileiOS(input: {
+  filename: string;
+  base64: string;
+  mimeType: string;
+  uti: string;
+  dialogTitle: string;
+}): Promise<'shared' | 'unavailable'> {
+  const destination = new File(Paths.document, input.filename);
+  destination.create({ overwrite: true });
+  destination.write(input.base64, { encoding: 'base64' });
+  if (destination.size === 0) {
+    throw new Error('The file didn’t save. Try again.');
+  }
+  const canShare = await Sharing.isAvailableAsync();
+  if (!canShare) return 'unavailable';
+  await Sharing.shareAsync(destination.uri, {
+    mimeType: input.mimeType,
+    dialogTitle: input.dialogTitle,
+    UTI: input.uti,
+  });
+  return 'shared';
+}
 
 export default function Settings() {
   const router = useRouter();
@@ -64,6 +127,7 @@ export default function Settings() {
   const [promptTime, setPromptTime] = useState('');
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = await openDb();
@@ -100,81 +164,101 @@ export default function Settings() {
     }
   };
 
-  const saveReadableCopy = async () => {
+  const runAction = async (key: string, fn: () => Promise<void>): Promise<void> => {
+    if (busyAction) return;
+    setBusyAction(key);
     setStatus(null);
     try {
-      const db = await openDb();
-      const snapshot = await db.exportAll();
-      const now = new Date();
-      const html = buildLogPdfHtml(snapshot, now);
-      // Take the PDF as base64 from Print rather than moving Print's
-      // temp file into place. The previous move()-based approach could
-      // race with WebView's PDF flush on Android and hand the share
-      // sheet a zero-byte file with the correct name — the share sheet
-      // showed `Helm-Log-...pdf` but the emailed copy wouldn't open.
-      // Writing the bytes ourselves eliminates that race and any
-      // cross-partition rename weirdness between cache and files.
-      const printed = await Print.printToFileAsync({ html, base64: true });
-      if (!printed.base64 || printed.base64.length === 0) {
-        throw new Error('The PDF came back empty. Try again.');
-      }
-      const destination = new File(Paths.document, `Helm-Log-${filenameDate(now)}.pdf`);
-      destination.create({ overwrite: true });
-      destination.write(printed.base64, { encoding: 'base64' });
-      if (destination.size === 0) {
-        throw new Error('The PDF didn’t save. Try again.');
-      }
-      // Best-effort clean-up of Print's temp file so we don't leak in
-      // the app's cache dir over time.
-      try {
-        new File(printed.uri).delete();
-      } catch {
-        // no-op — the OS will reclaim the cache dir on its own schedule.
-      }
+      await fn();
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
-      const canShare = await Sharing.isAvailableAsync();
-      if (!canShare) {
-        setStatus(savedStatus);
+  const savePdfToDevice = () =>
+    runAction('save-pdf', async () => {
+      const pdf = await buildPdfExport(new Date());
+      if (Platform.OS === 'android') {
+        const result = await saveToDeviceAndroid({
+          filename: pdf.filename,
+          mimeType: PDF_MIME,
+          base64: pdf.base64,
+        });
+        deleteQuietly(pdf.tempUri);
+        if (result.kind === 'canceled') return;
+        setStatus(`Saved to your device as ${pdf.filename}.`);
         return;
       }
-      await Sharing.shareAsync(destination.uri, {
-        mimeType: 'application/pdf',
+      const outcome = await shareFileiOS({
+        filename: pdf.filename,
+        base64: pdf.base64,
+        mimeType: PDF_MIME,
+        uti: 'com.adobe.pdf',
         dialogTitle: 'Helm — your log',
-        UTI: 'com.adobe.pdf',
       });
-    } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Save failed.');
-    }
-  };
-
-  const backUpData = async () => {
-    setStatus(null);
-    try {
-      const db = await openDb();
-      const snapshot = await db.exportAll();
-      const now = new Date();
-      // Written to the document dir (not cache) so an interrupted or
-      // deferred share still leaves a real backup on disk.
-      const file = new File(Paths.document, `Helm-Backup-${filenameDate(now)}.json`);
-      file.create({ overwrite: true });
-      file.write(JSON.stringify(snapshot, null, 2));
-      if (file.size === 0) {
-        throw new Error('The backup didn’t save. Try again.');
+      deleteQuietly(pdf.tempUri);
+      if (outcome === 'unavailable') {
+        setStatus('Sharing isn’t available on this device.');
       }
-      const canShare = await Sharing.isAvailableAsync();
-      if (!canShare) {
-        setStatus(savedStatus);
+    });
+
+  const sendPdf = () =>
+    runAction('send-pdf', async () => {
+      const pdf = await buildPdfExport(new Date());
+      const outcome = await shareFileiOS({
+        filename: pdf.filename,
+        base64: pdf.base64,
+        mimeType: PDF_MIME,
+        uti: 'com.adobe.pdf',
+        dialogTitle: 'Helm — your log',
+      });
+      deleteQuietly(pdf.tempUri);
+      if (outcome === 'unavailable') {
+        setStatus('Sharing isn’t available on this device.');
+      }
+    });
+
+  const saveBackupToDevice = () =>
+    runAction('save-backup', async () => {
+      const backup = await buildJsonExport(new Date());
+      if (Platform.OS === 'android') {
+        const result = await saveToDeviceAndroid({
+          filename: backup.filename,
+          mimeType: JSON_MIME,
+          base64: backup.base64,
+        });
+        if (result.kind === 'canceled') return;
+        setStatus(`Backup saved to your device as ${backup.filename}.`);
         return;
       }
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/json',
+      const outcome = await shareFileiOS({
+        filename: backup.filename,
+        base64: backup.base64,
+        mimeType: JSON_MIME,
+        uti: 'public.json',
         dialogTitle: 'Helm — full backup',
-        UTI: 'public.json',
       });
-    } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Backup failed.');
-    }
-  };
+      if (outcome === 'unavailable') {
+        setStatus('Sharing isn’t available on this device.');
+      }
+    });
+
+  const sendBackup = () =>
+    runAction('send-backup', async () => {
+      const backup = await buildJsonExport(new Date());
+      const outcome = await shareFileiOS({
+        filename: backup.filename,
+        base64: backup.base64,
+        mimeType: JSON_MIME,
+        uti: 'public.json',
+        dialogTitle: 'Helm — full backup',
+      });
+      if (outcome === 'unavailable') {
+        setStatus('Sharing isn’t available on this device.');
+      }
+    });
 
   const deleteEverything = () => {
     Alert.alert(
@@ -198,6 +282,8 @@ export default function Settings() {
   };
 
   if (!loaded || !profile) return <SafeAreaView style={styles.screen} />;
+
+  const isAndroid = Platform.OS === 'android';
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -228,24 +314,65 @@ export default function Settings() {
         </Pressable>
 
         <Text style={[styles.sectionLabel, styles.spaced]}>Your data</Text>
+
         <Pressable
-          onPress={saveReadableCopy}
+          onPress={savePdfToDevice}
+          disabled={busyAction !== null}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
-          <Text style={styles.rowLabel}>Save a readable copy</Text>
+          <Text style={styles.rowLabel}>
+            {busyAction === 'save-pdf' ? 'Saving' : 'Save a readable copy'}
+          </Text>
           <Text style={styles.rowHint}>
-            A printable PDF of your North Star, headings, season stats, and every log entry.
+            {isAndroid
+              ? 'A printable PDF, dropped straight into a folder you pick.'
+              : 'A printable PDF you can save to Files or send anywhere.'}
           </Text>
         </Pressable>
+
+        {isAndroid ? (
+          <Pressable
+            onPress={sendPdf}
+            disabled={busyAction !== null}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <Text style={styles.rowLabel}>
+              {busyAction === 'send-pdf' ? 'Preparing' : 'Send a copy'}
+            </Text>
+            <Text style={styles.rowHint}>Email, messages, or a cloud app of your choice.</Text>
+          </Pressable>
+        ) : null}
+
         <Pressable
-          onPress={backUpData}
+          onPress={saveBackupToDevice}
+          disabled={busyAction !== null}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
-          <Text style={styles.rowLabel}>Back up your data</Text>
+          <Text style={styles.rowLabel}>
+            {busyAction === 'save-backup' ? 'Saving' : 'Back up your data'}
+          </Text>
           <Text style={styles.rowHint}>
-            A complete backup you can keep safe or restore on another device.
+            {isAndroid
+              ? 'A complete backup, dropped into the same folder you pick.'
+              : 'A complete backup you can keep safe or restore later.'}
           </Text>
         </Pressable>
+
+        {isAndroid ? (
+          <Pressable
+            onPress={sendBackup}
+            disabled={busyAction !== null}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <Text style={styles.rowLabel}>
+              {busyAction === 'send-backup' ? 'Preparing' : 'Send the backup'}
+            </Text>
+            <Text style={styles.rowHint}>
+              Email it to yourself or upload to a cloud app for safekeeping.
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Pressable
           onPress={deleteEverything}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
