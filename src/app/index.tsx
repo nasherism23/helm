@@ -1,6 +1,7 @@
 import { Link, Redirect, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SeasonRing } from '@/components/SeasonRing';
@@ -11,8 +12,9 @@ import type { Degree, Heading, NorthStar, Profile } from '@/lib/db/types';
 import { lastCompletedFromDegrees, refreshSchedule } from '@/lib/notifications/scheduler';
 import { todayIsoDate } from '@/lib/today';
 import { AnimatedNeedle } from '@/motion/AnimatedNeedle';
+import { useReducedMotion } from '@/motion/useReducedMotion';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, motion, radii, spacing, typography } from '@/theme/tokens';
 
 /**
  * The Helm — home. DESIGN §6.
@@ -33,6 +35,10 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 const RING_SIZE = 300;
 const BEARING_STEP_DEG = 24;
+// Subtle one-time settle for the Today card on first arrival — DESIGN
+// §11.9. Small rise, single beat, never replays on state changes so a
+// daily-seen surface never feels animated after the first viewing.
+const CARD_RISE_PX = 6;
 
 type HomeState = {
   profile: Profile;
@@ -47,6 +53,7 @@ type ComposerMode = 'suggested' | 'library' | 'write';
 
 export default function Home() {
   const { loaded } = useHelmFonts();
+  const reduced = useReducedMotion();
   const [state, setState] = useState<HomeState | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState<null | boolean>(null);
   const [composerMode, setComposerMode] = useState<ComposerMode>('suggested');
@@ -54,6 +61,10 @@ export default function Home() {
   const [composerHeadingId, setComposerHeadingId] = useState<number | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const cardOpacity = useSharedValue(reduced ? 1 : 0);
+  const cardTranslate = useSharedValue(reduced ? 0 : CARD_RISE_PX);
+  const didAnimateCard = useRef(false);
 
   const load = useCallback(async () => {
     const db = await openDb();
@@ -104,6 +115,26 @@ export default function Home() {
       recentActionIds: state.recentActionIds,
     });
   }, [state]);
+
+  useEffect(() => {
+    // First-arrival settle. `didAnimateCard` prevents replay on state
+    // changes (mark-done, composer switches) — the animation is for
+    // the moment the card lands, not for every re-render after.
+    if (!state || didAnimateCard.current) return;
+    didAnimateCard.current = true;
+    if (reduced) {
+      cardOpacity.value = 1;
+      cardTranslate.value = 0;
+      return;
+    }
+    cardOpacity.value = withTiming(1, { duration: motion.screenTransition });
+    cardTranslate.value = withTiming(0, { duration: motion.screenTransition });
+  }, [state, reduced, cardOpacity, cardTranslate]);
+
+  const cardAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: cardOpacity.value,
+    transform: [{ translateY: cardTranslate.value }],
+  }));
 
   if (needsOnboarding === true) return <Redirect href="/onboarding/birthdate" />;
   if (!loaded || !state) return <View style={styles.screen} />;
@@ -176,7 +207,7 @@ export default function Home() {
           </View>
         </View>
 
-        <View style={styles.card}>
+        <Animated.View style={[styles.card, cardAnimatedStyle]}>
           {hasDegree ? (
             <>
               <Text style={styles.cardEyebrow}>Today</Text>
@@ -281,7 +312,7 @@ export default function Home() {
               </Pressable>
             </>
           ) : null}
-        </View>
+        </Animated.View>
 
         <View style={styles.navRow}>
           <NavItem href="/chart" label="Chart" />
