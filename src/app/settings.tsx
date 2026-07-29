@@ -3,7 +3,16 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
@@ -26,7 +35,27 @@ import { colors, radii, spacing, typography } from '@/theme/tokens';
  * The PDF is for reading, printing, and keeping — a brand surface. The
  * JSON export is the restorable backup — same shape as `ExportSnapshot`,
  * suitable for moving to another device.
+ *
+ * Both exports write a branded, dated file (`Helm-Log-YYYY-MM-DD.pdf`,
+ * `Helm-Backup-YYYY-MM-DD.json`) to the app's document directory before
+ * offering to share. On Android under scoped storage we can't silently
+ * drop a file into `/Downloads` without SAF; the share sheet's built-in
+ * `Save to Files` / `Save to Downloads` is the practical route for
+ * getting the file into a user-visible place.
  */
+
+const pad2 = (n: number): string => n.toString().padStart(2, '0');
+const filenameDate = (d: Date): string =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+// On Android, the app's document directory is not user-visible in a
+// file manager without SAF; the honest thing to say is that the file
+// exists and can be shared out. iOS Files can show it if
+// `UIFileSharingEnabled` is set, but we don't rely on that here.
+const savedStatus =
+  Platform.OS === 'android'
+    ? 'Saved on this device. Use the share sheet to keep a copy in Files or Downloads.'
+    : 'Saved on this device. Use the share sheet to keep a copy anywhere.';
 
 export default function Settings() {
   const router = useRouter();
@@ -76,14 +105,22 @@ export default function Settings() {
     try {
       const db = await openDb();
       const snapshot = await db.exportAll();
-      const html = buildLogPdfHtml(snapshot, new Date());
-      const { uri } = await Print.printToFileAsync({ html });
+      const now = new Date();
+      const html = buildLogPdfHtml(snapshot, now);
+      const printed = await Print.printToFileAsync({ html });
+      // expo-print writes a temp UUID.pdf. Move it into the app's
+      // document directory under a branded, dated name so the file
+      // persists past this session and the share sheet surfaces a
+      // clean filename to Files / Drive / Quick Share / email etc.
+      const destination = new File(Paths.document, `Helm-Log-${filenameDate(now)}.pdf`);
+      await new File(printed.uri).move(destination, { overwrite: true });
+
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
-        setStatus('Sharing isn’t available on this device.');
+        setStatus(savedStatus);
         return;
       }
-      await Sharing.shareAsync(uri, {
+      await Sharing.shareAsync(destination.uri, {
         mimeType: 'application/pdf',
         dialogTitle: 'Helm — your log',
         UTI: 'com.adobe.pdf',
@@ -98,12 +135,15 @@ export default function Settings() {
     try {
       const db = await openDb();
       const snapshot = await db.exportAll();
-      const file = new File(Paths.cache, `helm-backup-${Date.now()}.json`);
-      file.create();
+      const now = new Date();
+      // Written to the document dir (not cache) so an interrupted or
+      // deferred share still leaves a real backup on disk.
+      const file = new File(Paths.document, `Helm-Backup-${filenameDate(now)}.json`);
+      file.create({ overwrite: true });
       file.write(JSON.stringify(snapshot, null, 2));
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
-        setStatus('Sharing isn’t available on this device.');
+        setStatus(savedStatus);
         return;
       }
       await Sharing.shareAsync(file.uri, {
