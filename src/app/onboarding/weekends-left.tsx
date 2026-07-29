@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { openDb } from '@/lib/db';
 import type { Kid } from '@/lib/db/types';
@@ -97,6 +98,9 @@ export default function WeekendsLeft() {
         <Text style={styles.hero}>{`~${current.weekends}`}</Text>
         <Text style={styles.phrase}>weekends ahead with {current.kid.label}</Text>
       </Animated.View>
+      <SafeAreaView pointerEvents="none" style={styles.hintWrap} edges={['bottom']}>
+        <Animated.Text style={[styles.hint, heroStyle]}>Tap when you’re ready</Animated.Text>
+      </SafeAreaView>
     </Pressable>
   );
 }
@@ -132,5 +136,19 @@ const styles = StyleSheet.create({
     lineHeight: typography.display.lineHeight,
     textAlign: 'center',
     maxWidth: 480,
+  },
+  hintWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    paddingBottom: spacing.section,
+  },
+  hint: {
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
   },
 });

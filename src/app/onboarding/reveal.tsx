@@ -1,13 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SeasonRing } from '@/components/SeasonRing';
 import { buildRevealSchedule } from '@/motion/revealSchedule';
 import { useReducedMotion } from '@/motion/useReducedMotion';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, motion } from '@/theme/tokens';
+import { colors, motion, spacing, typography } from '@/theme/tokens';
 
 /**
  * Onboarding reveal — DESIGN §5, §6.
@@ -24,6 +25,7 @@ import { colors, motion } from '@/theme/tokens';
 
 const NUMBER_FADE_MS = 900;
 const AFTER_TICKS_LEAD_MS = 250;
+const HINT_FADE_MS = 500;
 const RING_SIZE = 320;
 
 export default function Reveal() {
@@ -47,6 +49,7 @@ export default function Reveal() {
   const [ticksDrawn, setTicksDrawn] = useState(reduced && validSpan ? validSpan : 0);
   const [canDismiss, setCanDismiss] = useState(reduced);
   const numberOpacity = useSharedValue(reduced ? 1 : 0);
+  const hintOpacity = useSharedValue(reduced ? 1 : 0);
   const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const now = useRef(new Date()).current;
@@ -63,7 +66,13 @@ export default function Reveal() {
       numberOpacity.value = withTiming(1, { duration: NUMBER_FADE_MS });
     }, motion.counterReveal + AFTER_TICKS_LEAD_MS);
     const dismissId = setTimeout(
-      () => setCanDismiss(true),
+      () => {
+        setCanDismiss(true);
+        // The hint fades in with the same beat as canDismiss so the
+        // affordance appears exactly when the tap becomes real —
+        // never during the animation, and never a moment after.
+        hintOpacity.value = withTiming(1, { duration: HINT_FADE_MS });
+      },
       motion.counterReveal + AFTER_TICKS_LEAD_MS + NUMBER_FADE_MS,
     );
     timeouts.current.push(numberId, dismissId);
@@ -73,9 +82,10 @@ export default function Reveal() {
       active.forEach(clearTimeout);
       timeouts.current = [];
     };
-  }, [loaded, reduced, birthdate, validSpan, numberOpacity]);
+  }, [loaded, reduced, birthdate, validSpan, numberOpacity, hintOpacity]);
 
   const centerAnimated = useAnimatedStyle(() => ({ opacity: numberOpacity.value }));
+  const hintAnimated = useAnimatedStyle(() => ({ opacity: hintOpacity.value }));
 
   if (!loaded || !birthdate || !validSpan) {
     return <View style={styles.screen} />;
@@ -108,6 +118,9 @@ export default function Reveal() {
           centerStyle={centerAnimated}
         />
       </View>
+      <SafeAreaView pointerEvents="none" style={styles.hintWrap} edges={['bottom']}>
+        <Animated.Text style={[styles.hint, hintAnimated]}>Tap when you’re ready</Animated.Text>
+      </SafeAreaView>
     </Pressable>
   );
 }
@@ -125,5 +138,19 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hintWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    paddingBottom: spacing.section,
+  },
+  hint: {
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
   },
 });
