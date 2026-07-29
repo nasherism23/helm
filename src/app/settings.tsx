@@ -107,13 +107,30 @@ export default function Settings() {
       const snapshot = await db.exportAll();
       const now = new Date();
       const html = buildLogPdfHtml(snapshot, now);
-      const printed = await Print.printToFileAsync({ html });
-      // expo-print writes a temp UUID.pdf. Move it into the app's
-      // document directory under a branded, dated name so the file
-      // persists past this session and the share sheet surfaces a
-      // clean filename to Files / Drive / Quick Share / email etc.
+      // Take the PDF as base64 from Print rather than moving Print's
+      // temp file into place. The previous move()-based approach could
+      // race with WebView's PDF flush on Android and hand the share
+      // sheet a zero-byte file with the correct name — the share sheet
+      // showed `Helm-Log-...pdf` but the emailed copy wouldn't open.
+      // Writing the bytes ourselves eliminates that race and any
+      // cross-partition rename weirdness between cache and files.
+      const printed = await Print.printToFileAsync({ html, base64: true });
+      if (!printed.base64 || printed.base64.length === 0) {
+        throw new Error('The PDF came back empty. Try again.');
+      }
       const destination = new File(Paths.document, `Helm-Log-${filenameDate(now)}.pdf`);
-      await new File(printed.uri).move(destination, { overwrite: true });
+      destination.create({ overwrite: true });
+      destination.write(printed.base64, { encoding: 'base64' });
+      if (destination.size === 0) {
+        throw new Error('The PDF didn’t save. Try again.');
+      }
+      // Best-effort clean-up of Print's temp file so we don't leak in
+      // the app's cache dir over time.
+      try {
+        new File(printed.uri).delete();
+      } catch {
+        // no-op — the OS will reclaim the cache dir on its own schedule.
+      }
 
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
@@ -141,6 +158,9 @@ export default function Settings() {
       const file = new File(Paths.document, `Helm-Backup-${filenameDate(now)}.json`);
       file.create({ overwrite: true });
       file.write(JSON.stringify(snapshot, null, 2));
+      if (file.size === 0) {
+        throw new Error('The backup didn’t save. Try again.');
+      }
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
         setStatus(savedStatus);
