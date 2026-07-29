@@ -114,6 +114,10 @@ export default function Chart() {
 
         <View style={styles.waypointsBlock}>
           <Text style={styles.sectionLabel}>Waypoints</Text>
+          <Text style={styles.sectionExplainer}>
+            A few marks worth steering toward on the way to your North Star. Each small step you log
+            is a degree toward one.
+          </Text>
           {rows.length === 0 && !composerOpen ? (
             <Text style={styles.emptyBody}>No waypoints yet. Add one.</Text>
           ) : null}
@@ -264,6 +268,17 @@ const styles = StyleSheet.create({
   },
   waypointsBlock: {
     marginTop: spacing.s4,
+  },
+  sectionExplainer: {
+    // DESIGN §8: warm, second person, plain — teaches the model
+    // (destination → waypoints → daily degrees) without jargon. Sits
+    // under the caption label as body copy, so the eyebrow reads as a
+    // label and this reads as a hopeful sentence.
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+    marginBottom: spacing.s6,
   },
   emptyBody: {
     color: colors.ink[500],

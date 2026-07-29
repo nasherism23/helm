@@ -89,8 +89,8 @@ export default function OnboardingWaypoints() {
         <View style={styles.body}>
           <Text style={styles.prompt}>Where do you point?</Text>
           <Text style={styles.help}>
-            A handful of meaningful marks you steer toward on the way to your North Star. Tap what
-            fits.
+            A handful of marks worth steering toward on the way to your North Star. Each day
+            you&apos;ll add one small step toward one. Tap what fits.
           </Text>
 
           <View style={styles.chipWrap}>
