@@ -57,6 +57,15 @@ type Props = {
   onWaypointPress?: (id: number) => void;
   /** Tap on the destination star or its label — routes to NS editor. */
   onNorthStarPress?: () => void;
+  /**
+   * How many waypoints (contiguous from START) have been marked reached.
+   * 0 = nothing reached yet, everything ahead. `waypoints.length` = all
+   * waypoints reached, only the North Star still ahead. Segments and
+   * markers before `reachedCount` render solid + bright (behind you);
+   * the rest render dashed + faded (still ahead). Enforced-contiguous
+   * so the solid trail flows from the start outward without gaps.
+   */
+  reachedCount?: number;
 };
 
 // Tap target radius for interactive marks — larger than the visual
@@ -130,14 +139,19 @@ const layoutPoints = (
   return { start, waypoints, destination };
 };
 
-// Catmull-Rom smoothing through arbitrary points — gives the route its
-// winding, hand-plotted feel without any random noise (which would make
-// re-renders jitter). Same points → same curve, every time.
-const smoothPathThrough = (points: readonly Point[]): string => {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0]!.x} ${points[0]!.y}`;
+// Catmull-Rom → cubic bezier through arbitrary points. Emitted as
+// PER-SEGMENT paths (one bezier per consecutive pair) rather than a
+// single joined path so each segment can style independently — a
+// reached segment goes solid + bright, an unreached segment stays
+// dashed + faded, and the entry animation can draw them in sequence.
+// Control points still use neighbouring points on both sides, so the
+// segments join smoothly and read as one hand-plotted line at rest.
+type Segment = { d: string; length: number };
+
+const segmentsThrough = (points: readonly Point[]): Segment[] => {
+  if (points.length < 2) return [];
   const tension = 0.5;
-  let d = `M ${points[0]!.x} ${points[0]!.y}`;
+  const segments: Segment[] = [];
   for (let i = 1; i < points.length; i += 1) {
     const p0 = points[i - 2] ?? points[i - 1]!;
     const p1 = points[i - 1]!;
@@ -147,9 +161,15 @@ const smoothPathThrough = (points: readonly Point[]): string => {
     const cp1y = p1.y + ((p2.y - p0.y) / 6) * tension;
     const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension;
     const cp2y = p2.y - ((p3.y - p1.y) / 6) * tension;
-    d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+    const d = `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+    // Chord length + a small tension-derived overhead approximates the
+    // arc length closely enough for the entry animation's timing —
+    // exact bezier length would need integration and isn't worth it.
+    const chord = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const length = chord * 1.05;
+    segments.push({ d, length });
   }
-  return d;
+  return segments;
 };
 
 // Classic 8-point compass rose: long cardinal spikes (N/E/S/W) alternate
@@ -184,6 +204,7 @@ export function JourneyMap({
   height,
   onWaypointPress,
   onNorthStarPress,
+  reachedCount = 0,
 }: Props) {
   const {
     start,
@@ -191,7 +212,9 @@ export function JourneyMap({
     destination,
   } = layoutPoints(width, height, waypoints.length);
   const allRoutePoints: Point[] = [start, ...waypointPoints, destination];
-  const routeD = smoothPathThrough(allRoutePoints);
+  const segments = segmentsThrough(allRoutePoints);
+  // Clamp to a sane range in case the caller passes something odd.
+  const clampedReached = Math.max(0, Math.min(reachedCount, waypoints.length));
 
   return (
     <View style={{ width, height }}>
@@ -207,26 +230,40 @@ export function JourneyMap({
           radius={ORNAMENT_RADIUS}
         />
 
-        {/* The route: dashed sea-glass line, round-capped so the dashes
-            read as considered stitches rather than clipped rectangles. */}
-        <Path
-          d={routeD}
-          stroke={colors.sea[600]}
-          strokeWidth={2.25}
-          strokeDasharray="7 6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          opacity={0.7}
-        />
+        {/* Route, drawn as per-segment paths so each segment can carry
+            its own reached-vs-ahead styling. Segments before the
+            reached front render solid + bright (the water you've
+            sailed); the rest render dashed + faded (the water ahead). */}
+        {segments.map((seg, i) => {
+          const isReached = i < clampedReached;
+          return (
+            <Path
+              key={`seg-${i}`}
+              d={seg.d}
+              stroke={colors.sea[600]}
+              strokeWidth={isReached ? 2.6 : 2.25}
+              {...(isReached ? {} : { strokeDasharray: '7 6' })}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+              opacity={isReached ? 1 : 0.55}
+            />
+          );
+        })}
 
         {/* Start: humble dot. */}
         <Circle cx={start.x} cy={start.y} r={START_RADIUS} fill={colors.ink[500]} />
 
-        {/* Waypoint marks: chart coordinate rings, not clip-art pins. */}
-        {waypointPoints.map((p, i) => (
-          <WaypointMark key={waypoints[i]!.id} cx={p.x} cy={p.y} />
-        ))}
+        {/* Waypoint marks — reached (behind you) render as a solid
+            gold disc, unreached (ahead) as the sea-glass chart ring. */}
+        {waypointPoints.map((p, i) => {
+          const isReached = i < clampedReached;
+          return isReached ? (
+            <ReachedWaypointMark key={waypoints[i]!.id} cx={p.x} cy={p.y} />
+          ) : (
+            <WaypointMark key={waypoints[i]!.id} cx={p.x} cy={p.y} />
+          );
+        })}
 
         {/* Destination compass rose — the hero. */}
         <Polygon
@@ -347,6 +384,21 @@ function WaypointMark({ cx, cy }: { cx: number; cy: number }) {
       <Circle cx={cx} cy={cy} r={WAYPOINT_OUTER} fill={colors.sea[600]} />
       <Circle cx={cx} cy={cy} r={WAYPOINT_INNER} fill={colors.sand[100]} />
       <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE} fill={colors.sea[600]} />
+    </>
+  );
+}
+
+function ReachedWaypointMark({ cx, cy }: { cx: number; cy: number }) {
+  // A filled sun-gold disc with a small sand-coloured pip in the
+  // centre so it reads as "arrived at" rather than just "circle" —
+  // matches the destination compass rose's inner-disc trick and gives
+  // the mark a considered chart feel instead of a flat dot. The pip
+  // stays subtle so the primary read is "filled and warm" from a
+  // glance.
+  return (
+    <>
+      <Circle cx={cx} cy={cy} r={WAYPOINT_OUTER} fill={colors.sun[500]} />
+      <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE * 1.1} fill={colors.sand[100]} />
     </>
   );
 }

@@ -140,6 +140,45 @@ export default function Voyage() {
     );
   };
 
+  /**
+   * Mark this waypoint as reached, cascading to any earlier waypoints
+   * that haven't yet been marked. Reachedness is enforced-contiguous
+   * from the start so the solid trail on the chart never has gaps —
+   * marking waypoint 3 implies you also passed 1 and 2 on the way.
+   */
+  const markReached = async (waypointIndex: number) => {
+    if (!state) return;
+    const db = await openDb();
+    const now = new Date();
+    for (let j = 0; j <= waypointIndex; j += 1) {
+      const w = state.waypoints[j];
+      if (w && w.reachedAt === null) {
+        await db.waypoints.setReachedAt(w.id, now);
+      }
+    }
+    setSelectedWaypointId(null);
+    await load();
+  };
+
+  /**
+   * Un-mark this waypoint as reached, cascading forward to any later
+   * waypoints that were marked. Same contiguity rule in reverse: if
+   * you un-reach waypoint 2, waypoints 3+ must also be un-reached
+   * because they were only reachable via 2.
+   */
+  const unmarkReached = async (waypointIndex: number) => {
+    if (!state) return;
+    const db = await openDb();
+    for (let j = waypointIndex; j < state.waypoints.length; j += 1) {
+      const w = state.waypoints[j];
+      if (w && w.reachedAt !== null) {
+        await db.waypoints.setReachedAt(w.id, null);
+      }
+    }
+    setSelectedWaypointId(null);
+    await load();
+  };
+
   const mapWaypoints: MapWaypoint[] = useMemo(
     () => (state?.waypoints ?? []).map((w) => ({ id: w.id, label: w.label })),
     [state?.waypoints],
@@ -148,6 +187,22 @@ export default function Voyage() {
     () => state?.waypoints.find((w) => w.id === selectedWaypointId) ?? null,
     [state?.waypoints, selectedWaypointId],
   );
+  const selectedWaypointIndex = useMemo(
+    () => state?.waypoints.findIndex((w) => w.id === selectedWaypointId) ?? -1,
+    [state?.waypoints, selectedWaypointId],
+  );
+  // Number of contiguous reached waypoints from the start. The
+  // cascading mark/unmark actions guarantee this is a contiguous run,
+  // so a simple takeWhile gives the front of the solid trail.
+  const reachedCount = useMemo(() => {
+    if (!state) return 0;
+    let count = 0;
+    for (const w of state.waypoints) {
+      if (w.reachedAt !== null) count += 1;
+      else break;
+    }
+    return count;
+  }, [state]);
 
   if (!loaded || !state) return <SafeAreaView style={styles.screen} />;
 
@@ -187,6 +242,7 @@ export default function Voyage() {
             waypoints={mapWaypoints}
             width={width}
             height={mapHeight}
+            reachedCount={reachedCount}
             onWaypointPress={setSelectedWaypointId}
             onNorthStarPress={editNorthStar}
           />
@@ -210,6 +266,16 @@ export default function Voyage() {
         waypoint={selectedWaypoint}
         completed={selectedWaypoint ? (state.completedByWaypoint[selectedWaypoint.id] ?? 0) : 0}
         onDismiss={() => setSelectedWaypointId(null)}
+        onMarkReached={
+          selectedWaypoint && selectedWaypointIndex >= 0
+            ? () => markReached(selectedWaypointIndex)
+            : () => undefined
+        }
+        onUnmarkReached={
+          selectedWaypoint && selectedWaypointIndex >= 0
+            ? () => unmarkReached(selectedWaypointIndex)
+            : () => undefined
+        }
         onRemove={selectedWaypoint ? () => removeWaypoint(selectedWaypoint.id) : () => undefined}
       />
 
@@ -265,16 +331,21 @@ function WaypointSheet({
   waypoint,
   completed,
   onDismiss,
+  onMarkReached,
+  onUnmarkReached,
   onRemove,
 }: {
   waypoint: Waypoint | null;
   completed: number;
   onDismiss: () => void;
+  onMarkReached: () => void;
+  onUnmarkReached: () => void;
   onRemove: () => void;
 }) {
   const visible = waypoint !== null;
   const shown = Math.min(completed, MAX_VISIBLE_MARKS);
   const overflow = completed - shown;
+  const isReached = waypoint?.reachedAt != null;
 
   return (
     <Modal
@@ -292,14 +363,16 @@ function WaypointSheet({
               {waypoint.detail ? <Text style={styles.sheetDetail}>{waypoint.detail}</Text> : null}
 
               <Text style={styles.sheetMeta}>
-                {completed === 0
-                  ? 'No steps yet — your next one starts here.'
-                  : completed === 1
-                    ? '1 step taken'
-                    : `${completed} steps taken`}
+                {isReached
+                  ? 'Reached — the mark sits behind you now.'
+                  : completed === 0
+                    ? 'No steps yet — your next one starts here.'
+                    : completed === 1
+                      ? '1 step taken'
+                      : `${completed} steps taken`}
               </Text>
 
-              {completed > 0 ? (
+              {!isReached && completed > 0 ? (
                 <View style={styles.routeWrap}>
                   <View style={styles.routeLine} />
                   <View style={styles.routeMarks}>
@@ -310,7 +383,29 @@ function WaypointSheet({
                   </View>
                 </View>
               ) : null}
-              {overflow > 0 ? <Text style={styles.overflow}>{`+${overflow} more`}</Text> : null}
+              {overflow > 0 && !isReached ? (
+                <Text style={styles.overflow}>{`+${overflow} more`}</Text>
+              ) : null}
+
+              {/* Primary action — mark or un-mark. Reached actions are
+                  in-brand warm phrasing (§8), never a "check" or a
+                  "complete." Un-mark is the reversal for the mistake
+                  case, styled subordinate. */}
+              {isReached ? (
+                <Pressable
+                  onPress={onUnmarkReached}
+                  style={({ pressed }) => [styles.sheetPrimaryQuiet, pressed && styles.pressed]}
+                >
+                  <Text style={styles.sheetPrimaryQuietLabel}>Un-mark as reached</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={onMarkReached}
+                  style={({ pressed }) => [styles.sheetPrimary, pressed && styles.pressed]}
+                >
+                  <Text style={styles.sheetPrimaryLabel}>Mark as reached</Text>
+                </Pressable>
+              )}
 
               <View style={styles.sheetActions}>
                 <Pressable
@@ -591,11 +686,41 @@ const styles = StyleSheet.create({
     fontSize: typography.data.fontSize,
     letterSpacing: typography.data.letterSpacing,
   },
-  sheetActions: {
+  sheetPrimary: {
     marginTop: spacing.section,
+    alignSelf: 'stretch',
+    paddingVertical: spacing.s4,
+    borderRadius: radii.pill,
+    backgroundColor: colors.sun[500],
+    alignItems: 'center',
+  },
+  sheetPrimaryLabel: {
+    // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
+    color: colors.ink[900],
+    fontFamily: typography.bodyStrong.family,
+    fontSize: typography.bodyStrong.fontSize,
+    lineHeight: typography.bodyStrong.lineHeight,
+  },
+  sheetPrimaryQuiet: {
+    marginTop: spacing.section,
+    alignSelf: 'stretch',
+    paddingVertical: spacing.s4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.sea[200],
+    alignItems: 'center',
+  },
+  sheetPrimaryQuietLabel: {
+    color: colors.ink[900],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  sheetActions: {
+    marginTop: spacing.s5,
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.s4,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   secondary: {
     paddingHorizontal: spacing.s5,
