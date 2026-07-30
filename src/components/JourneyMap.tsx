@@ -54,8 +54,10 @@ const AnimatedG = Animated.createAnimatedComponent(G);
  * animation from START outward, waypoint markers fade in as the line
  * touches them, and the destination compass rose arrives with the last
  * beat. Labels for waypoints + destination fade in together with the
- * destination. Total time scales with waypoint count and stays under
- * ~2s. Reduced motion renders the map complete without animation.
+ * destination. Paced so a typical 4-waypoint chart settles around 2.5–
+ * 2.8s — deliberate, watchable, cinematic on first open but still
+ * pleasant on repeat opens. Reduced motion renders the map complete
+ * without animation.
  *
  * Reached state (§10.5 achievement layer) — `reachedCount` toggles
  * per-segment styling: solid + bright sea-glass for the trail behind
@@ -146,19 +148,24 @@ const ORNAMENT_WIDTH_RATIO = 0.9;
 const ORNAMENT_HEIGHT_RATIO = 0.68;
 
 // Entry animation — the route drawing itself when the map opens. Per
-// DESIGN §11.9 (considered motion): rare, meaningful, buoyant. Timed so
-// the total sequence lands under 2s for a typical 4-waypoint chart —
-// hopeful, not slow.
-const SEGMENT_DRAW_MS = 340;
-const SEGMENT_STAGGER_MS = 240;
-const CROSSFADE_MS = 220;
-const MARKER_APPEAR_MS = 300;
+// DESIGN §11.9 (considered motion): rare, meaningful, buoyant. Timed
+// deliberately — opening Voyage should feel like a course being charted
+// in front of you, watchable rather than glanced past. Each segment
+// takes ~0.6s and staggers so the pen keeps moving without a pause;
+// the whole sequence lands around 2.5–2.8s for a typical 4-waypoint
+// chart. Long enough to enjoy on the first open, short enough to stay
+// pleasant on the tenth. If it ever starts to feel like a wait, that
+// is the ceiling — trim rather than push further.
+const SEGMENT_DRAW_MS = 620;
+const SEGMENT_STAGGER_MS = 380;
+const CROSSFADE_MS = 280;
+const MARKER_APPEAR_MS = 420;
 // Marker begins fading in slightly before its incoming segment finishes
 // drawing, so the line and the marker land as one continuous beat
 // rather than as two separate events.
-const MARKER_APPEAR_LEAD_MS = 60;
-const DESTINATION_APPEAR_MS = 420;
-const DESTINATION_APPEAR_LEAD_MS = 80;
+const MARKER_APPEAR_LEAD_MS = 100;
+const DESTINATION_APPEAR_MS = 620;
+const DESTINATION_APPEAR_LEAD_MS = 120;
 
 type Point = { x: number; y: number };
 
