@@ -179,28 +179,41 @@ function WaypointRow({ row }: { row: ChartRow }) {
   const count = row.completed.length;
   const shown = Math.min(count, MAX_VISIBLE_MARKS);
   const overflow = count - shown;
+  const isEmpty = count === 0;
   return (
     <View style={styles.waypointCard}>
       <View style={styles.waypointLabelRow}>
         <Text style={styles.waypointLabel}>{row.waypoint.label}</Text>
-        <Text style={styles.waypointMeta}>{count}</Text>
+        {isEmpty ? null : (
+          <Text style={styles.waypointMeta}>{count === 1 ? '1 step' : `${count} steps`}</Text>
+        )}
       </View>
       {row.waypoint.detail ? (
         <Text style={styles.waypointDetail}>{row.waypoint.detail}</Text>
       ) : null}
-      <View style={styles.routeWrap}>
-        <View style={styles.routeLine} />
-        <View style={styles.routeMarks}>
-          {Array.from({ length: shown }).map((_, i) => (
-            <View key={i} style={styles.mark} />
-          ))}
-          {/* One gold mark ahead of what you've done — the next step,
-              per DESIGN §6. Always present; when nothing is logged yet
-              this is the only mark, and it reads as an invitation. */}
-          <View style={styles.nextMark} />
-        </View>
-      </View>
-      {overflow > 0 ? <Text style={styles.overflow}>{`+${overflow} more`}</Text> : null}
+      {isEmpty ? (
+        // A waypoint with no steps used to render as the hairline with a
+        // lonely gold pip and a bare "0" — read as noise. Replace with a
+        // warm invitation (DESIGN §8) that reads as an opening, not an
+        // empty stat. The gold next-step mark returns as soon as the
+        // first degree lands.
+        <Text style={styles.emptyInvitation}>No steps yet — your next one starts here.</Text>
+      ) : (
+        <>
+          <View style={styles.routeWrap}>
+            <View style={styles.routeLine} />
+            <View style={styles.routeMarks}>
+              {Array.from({ length: shown }).map((_, i) => (
+                <View key={i} style={styles.mark} />
+              ))}
+              {/* One gold mark ahead of what you've done — the next step,
+                  per DESIGN §6. */}
+              <View style={styles.nextMark} />
+            </View>
+          </View>
+          {overflow > 0 ? <Text style={styles.overflow}>{`+${overflow} more`}</Text> : null}
+        </>
+      )}
     </View>
   );
 }
@@ -319,6 +332,17 @@ const styles = StyleSheet.create({
   },
   waypointDetail: {
     marginTop: spacing.s2,
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  emptyInvitation: {
+    // Replaces the route line for a zero-step waypoint. Body text in
+    // ink.500 reads as a soft invitation rather than a stat; sits
+    // in the same vertical slot the route line would occupy so cards
+    // keep a consistent rhythm at the bottom edge.
+    marginTop: spacing.s5,
     color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
