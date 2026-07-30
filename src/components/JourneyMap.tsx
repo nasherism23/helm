@@ -28,6 +28,9 @@ const AnimatedG = Animated.createAnimatedComponent(G);
  *   and already known to the user, so the chart doesn't read as a
  *   different theme). Flat rather than gradient so the map continues
  *   seamlessly under the floating footer without a visible seam.
+ * - Watermark: a large, centred `sea.600` compass card at very low
+ *   opacity — atmospheric chart character behind everything else,
+ *   never a foreground element.
  * - Route: `sea.600` deep sea-glass, dashed with round caps — reads
  *   as a plotted course rather than a pen scribble.
  * - Waypoint marks: `sea.600` outer + `sand.100` inner + `sea.600`
@@ -120,23 +123,27 @@ const WAYPOINT_CENTRE = 2.5;
 const DESTINATION_STAR_RADIUS = 34;
 const DESTINATION_CENTRE_RADIUS = 5;
 
-// Decorative chart compass rose — a real, confident chart element,
-// the kind an antique nautical chart carries in an empty water area.
-// A compass CARD (concentric rings + graduated degree ticks + wind-
-// point spikes at cardinals and intercardinals + a gold north point),
-// distinct from the destination compass STAR at the top of the map
-// (which is the hero navigational mark). Sits centred on the vertical
-// route corridor in the lower half of the chart; the route runs
-// gracefully over it — a classic chart look ("a plotted course over
-// the rose"), never a floating watermark tacked in a corner.
+// Chart compass rose — a large, centred watermark sitting behind the
+// whole composition (§11.1, §11.8). A compass CARD (concentric rings +
+// graduated degree ticks + wind-point spikes at cardinals and inter-
+// cardinals), distinct from the destination compass STAR at the top of
+// the map (which is the hero navigational mark). Sea-glass only — no
+// warm accent — so it never competes with the sun-gold destination for
+// the eye. Rendered faint enough that the dashed route + waypoint marks
+// always read as the clear foreground, and the rose reads as atmospheric
+// chart character rather than clutter. If the route and the rose ever
+// visually fight, the rose loses — drop opacity further before touching
+// the route.
 //
-// Radius is fixed so the rose reads at a consistent scale on every
-// device; positioned relative to the start dot so it always clears
-// the bottom of the map and never crops. On very short screens (e.g.
-// iPhone SE) it still sits fully composed below the destination label.
-const ORNAMENT_RADIUS = 82;
-const ORNAMENT_GAP_ABOVE_START = 28;
-const ORNAMENT_OPACITY = 0.5;
+// Radius scales with the chart's usable area so the rose fills a
+// generous share of the centre without cropping at either edge; on
+// tall screens it's bounded by width, on short screens by height.
+const ORNAMENT_OPACITY = 0.11;
+// Ratios of the chart's usable width / height that the rose diameter
+// spans. Diameter = 2 × radius, so 0.9 of width means the rose reaches
+// most of the way to the horizontal padding lines.
+const ORNAMENT_WIDTH_RATIO = 0.9;
+const ORNAMENT_HEIGHT_RATIO = 0.68;
 
 // Entry animation — the route drawing itself when the map opens. Per
 // DESIGN §11.9 (considered motion): rare, meaningful, buoyant. Timed so
@@ -287,13 +294,18 @@ export function JourneyMap({
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <Rect width={width} height={height} fill={colors.sand[100]} />
 
-        {/* Chart compass rose — drawn first so the route can pass over
-            it, the way a plotted course crosses the rose on a real
-            chart. Centred on the vertical corridor in the lower half. */}
+        {/* Chart compass rose — a faint, large watermark drawn first so
+            everything else (route + marks + destination) sits clearly on
+            top. Centred on the chart so it's balanced and fully in-frame
+            on every device; sized to fill much of the centre without
+            reaching the padding lines. */}
         <CompassRoseOrnament
           cx={width / 2}
-          cy={start.y - ORNAMENT_RADIUS - ORNAMENT_GAP_ABOVE_START}
-          radius={ORNAMENT_RADIUS}
+          cy={height / 2}
+          radius={Math.min(
+            ((width - PADDING_X * 2) * ORNAMENT_WIDTH_RATIO) / 2,
+            ((height - PADDING_TOP - PADDING_BOTTOM) * ORNAMENT_HEIGHT_RATIO) / 2,
+          )}
         />
 
         {/* Route, drawn as per-segment paths so each segment can carry
@@ -621,10 +633,12 @@ function CompassRoseOrnament({ cx, cy, radius }: { cx: number; cy: number; radiu
   //   12 heavier major ticks (every 30°). Reads as measurement.
   // - Inner ring bounds the wind-point pattern inside.
   // - 4 long cardinal wind points (N/E/S/W) — diamond-shape spikes
-  //   from centre out toward the inner ring. North is `sun.500` so
-  //   the whole rose has one warm accent (§11.2), matching the app.
+  //   from centre out toward the inner ring.
   // - 4 shorter intercardinal wind points (NE/SE/SW/NW) between them.
   // - A small centre disc where all the spikes meet.
+  // All sea-glass — no gold accent — so the rose reads as a quiet
+  // backdrop and never competes with the sun-gold destination star
+  // that sits above it (§11.2: gold is the one hero accent per screen).
   const outer = radius;
   const inner = radius * 0.68;
 
@@ -721,13 +735,13 @@ function CompassRoseOrnament({ cx, cy, radius }: { cx: number; cy: number; radiu
         />
       ))}
 
-      {/* Cardinal wind points. North is sun-gold — the one warm accent
-          in the rose (§11.2). The others hold sea-glass. */}
+      {/* Cardinal wind points — all sea-glass so the rose stays a
+          uniform, quiet backdrop rather than pulling the eye. */}
       {cardinalAngles.map((a, i) => (
         <Polygon
           key={`card-${i}`}
           points={windPointPath(a, cardinalOuterR, cardinalMidR, cardinalHalfW)}
-          fill={i === 0 ? colors.sun[500] : colors.sea[600]}
+          fill={colors.sea[600]}
         />
       ))}
 
