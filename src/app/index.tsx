@@ -191,6 +191,18 @@ export default function Home() {
   const isCompleted = today?.completedAt != null;
   const hasDegree = today != null;
 
+  // Which waypoint today's step (or the suggested one) is toward. Shown
+  // as a quiet "toward <label>" line on the card so the mental model
+  // stays visible: the daily degree is a small step toward one of your
+  // waypoints, on the way to your North Star.
+  const waypointForToday = today?.waypointId
+    ? (waypoints.find((w) => w.id === today.waypointId) ?? null)
+    : null;
+  const suggestedWaypointId = suggestion ? pickWaypointForAction(suggestion, waypoints) : null;
+  const waypointForSuggestion = suggestedWaypointId
+    ? (waypoints.find((w) => w.id === suggestedWaypointId) ?? null)
+    : null;
+
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -212,6 +224,9 @@ export default function Home() {
             <>
               <Text style={styles.cardEyebrow}>Today</Text>
               <Text style={styles.degreeText}>{today.action}</Text>
+              {waypointForToday ? (
+                <Text style={styles.towardLabel}>toward {waypointForToday.label}</Text>
+              ) : null}
               {isCompleted ? (
                 <Text style={styles.doneNote}>Marked done.</Text>
               ) : (
@@ -281,6 +296,9 @@ export default function Home() {
             <>
               <Text style={styles.cardEyebrow}>Today</Text>
               <Text style={styles.degreeText}>{suggestion.text}</Text>
+              {waypointForSuggestion ? (
+                <Text style={styles.towardLabel}>toward {waypointForSuggestion.label}</Text>
+              ) : null}
               <View style={styles.stackActions}>
                 <Pressable
                   onPress={useSuggestion}
@@ -487,6 +505,17 @@ const styles = StyleSheet.create({
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
+  },
+  // Quiet second-read below the degree text. Reads like an aside, not
+  // a label — no colon, no eyebrow, just "toward <waypoint>" in ink.500
+  // so the eye lands on the degree first and picks this up on the
+  // second pass (DESIGN §11 hierarchy).
+  towardLabel: {
+    marginTop: spacing.s3,
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
   },
   composer: {
     color: colors.ink[900],
