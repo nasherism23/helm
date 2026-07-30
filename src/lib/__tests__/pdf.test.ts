@@ -31,7 +31,15 @@ const populated: ExportSnapshot = {
     },
   ],
   waypoints: [
-    { id: 1, northStarId: 1, label: 'Live near water', detail: null, sort: 0, active: true },
+    {
+      id: 1,
+      northStarId: 1,
+      label: 'Live near water',
+      detail: null,
+      sort: 0,
+      active: true,
+      reachedAt: null,
+    },
     {
       id: 2,
       northStarId: 1,
@@ -39,8 +47,17 @@ const populated: ExportSnapshot = {
       detail: 'One release a quarter',
       sort: 1,
       active: true,
+      reachedAt: null,
     },
-    { id: 3, northStarId: 1, label: 'Retired dream', detail: null, sort: 2, active: false },
+    {
+      id: 3,
+      northStarId: 1,
+      label: 'Retired dream',
+      detail: null,
+      sort: 2,
+      active: false,
+      reachedAt: null,
+    },
   ],
   degrees: [],
   logEntries: [

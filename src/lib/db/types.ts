@@ -43,6 +43,13 @@ export type Waypoint = {
   detail: string | null;
   sort: number;
   active: boolean;
+  /**
+   * When the user marked this waypoint as reached — null until they do.
+   * Reachedness is a personal call on a life goal, not a step count,
+   * per DESIGN §10.5. The Voyage screen enforces contiguity from start:
+   * marking N reached also marks 1..N-1; un-marking N un-marks N+1..
+   */
+  reachedAt: Date | null;
 };
 
 export type Degree = {

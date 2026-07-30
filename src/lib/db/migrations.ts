@@ -92,6 +92,14 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_waypoints_ns ON waypoints(north_star_id);
     `,
   },
+  {
+    // Per-waypoint "reached" state. NULL means not reached; a timestamp
+    // is set when the user marks the waypoint as arrived at. Timestamp
+    // rather than boolean because it's cheap and lets a later surface
+    // read "reached 3 days ago" without another migration.
+    version: 4,
+    sql: `ALTER TABLE waypoints ADD COLUMN reached_at TEXT;`,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS.reduce(

@@ -36,6 +36,7 @@ type WaypointRow = {
   detail: string | null;
   sort: number;
   active: number;
+  reached_at: string | null;
 };
 
 type DegreeRow = {
@@ -98,6 +99,7 @@ const mapWaypoint = (row: WaypointRow): Waypoint => ({
   detail: row.detail,
   sort: row.sort,
   active: row.active === 1,
+  reachedAt: row.reached_at ? parseIsoTimestamp(row.reached_at) : null,
 });
 
 const mapDegree = (row: DegreeRow): Degree => ({
@@ -247,7 +249,16 @@ export function waypointsRepo(raw: SQLite.SQLiteDatabase) {
         detail: input.detail ?? null,
         sort: nextSort?.n ?? 0,
         active: true,
+        reachedAt: null,
       };
+    },
+    async setReachedAt(id: number, reachedAt: Date | null): Promise<void> {
+      // Voyage enforces contiguous reachedness (marking N also marks
+      // 1..N-1; un-marking N un-marks N+1..last). The repo doesn't
+      // enforce that — it just writes what the caller asks. The screen
+      // orchestrates the cascade.
+      const value = reachedAt ? toIsoTimestamp(reachedAt) : null;
+      await raw.runAsync('UPDATE waypoints SET reached_at = ? WHERE id = ?', value, id);
     },
     async update(
       id: number,
