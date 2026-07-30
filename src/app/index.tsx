@@ -333,7 +333,7 @@ export default function Home() {
         </Animated.View>
 
         <View style={styles.navRow}>
-          <NavItem href="/chart" label="Chart" />
+          <NavItem href="/voyage" label="Voyage" />
           <NavItem href="/log" label="Log" />
           <NavItem href="/share" label="Share" />
           <NavItem href="/settings" label="Settings" />
@@ -372,7 +372,7 @@ function NavItem({
   href,
   label,
 }: {
-  href: '/chart' | '/log' | '/share' | '/settings';
+  href: '/voyage' | '/log' | '/share' | '/settings';
   label: string;
 }) {
   return (

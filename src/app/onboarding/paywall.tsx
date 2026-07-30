@@ -54,11 +54,11 @@ export default function OnboardingPaywall() {
   const { loaded } = useHelmFonts();
   const [selected, setSelected] = useState<TierId>('annual');
 
-  // Land on the Journey Map as the visual payoff after paywall — first
-  // sight of the user's own voyage assembled from their inputs (DESIGN
-  // §10.5). Uses `router.replace` so Back doesn't drop the user back
-  // into the paywall.
-  const complete = () => router.replace('/journey?from=onboarding');
+  // Land on the Voyage screen as the visual payoff after paywall —
+  // first sight of the user's own voyage assembled from their inputs
+  // (DESIGN §10.5). Uses `router.replace` so Back doesn't drop the
+  // user back into the paywall.
+  const complete = () => router.replace('/voyage?from=onboarding');
 
   // Placeholder: real integration replaces the body with a RevenueCat
   // purchase call and only navigates on success. Errors surface inline

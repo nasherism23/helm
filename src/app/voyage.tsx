@@ -9,23 +9,25 @@ import { useHelmFonts } from '@/theme/fonts';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 /**
- * The Journey screen — DESIGN §10.5.
+ * The Voyage screen — DESIGN §6, §10.5.
  *
- * A full-bleed nautical chart of the user's voyage. Reached in two
- * ways:
+ * A full-bleed nautical chart of the user's voyage AND the place
+ * where waypoints are managed. One screen, both jobs: the map is the
+ * hero, waypoint controls sit quietly around it.
+ *
+ * Reached in two ways:
  * 1. Post-onboarding (`?from=onboarding`), as the visual payoff and
  *    the teaching moment for the destination → waypoints → path model.
  *    Continue button routes to home via `router.replace('/')` so back
  *    doesn't drop the user back into onboarding.
- * 2. Anywhere else (Chart's "Journey" link), pushed onto the stack so
- *    Back returns to the caller.
+ * 2. Home nav's Voyage tab (pushed onto the stack) — Back returns to
+ *    home. Same screen, just no `from=onboarding` param.
  *
- * Empty-state (no waypoints) surfaces a warm invitation with a link
- * into the Chart's waypoint composer, rather than rendering a broken
- * two-dot map.
+ * Empty-state (no waypoints) surfaces a warm invitation to add the
+ * first waypoint inline, rather than rendering a broken two-dot map.
  */
 
-export default function Journey() {
+export default function Voyage() {
   const router = useRouter();
   const { loaded } = useHelmFonts();
   const { width, height } = useWindowDimensions();
