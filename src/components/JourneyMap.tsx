@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 
 import { colors, typography } from '@/theme/tokens';
 
@@ -81,6 +81,19 @@ const WAYPOINT_INNER = 5.5;
 const WAYPOINT_CENTRE = 2.5;
 const DESTINATION_STAR_RADIUS = 34;
 const DESTINATION_CENTRE_RADIUS = 5;
+
+// Decorative chart compass rose in the bottom-left corner — the kind
+// of ornament a real nautical chart carries in an empty quadrant.
+// Distinct from the destination star (which is a hero mark): this
+// reads as a compass card (concentric rings + graduated ticks), not
+// a filled star. Sized modestly and at low opacity so it never
+// competes with the route or the destination for the eye's first read
+// (§11.2, §11.7). Placed on the bottom-left because the START label
+// occupies the bottom-centre and waypoint labels never anchor that
+// low-left corner for typical waypoint counts.
+const ORNAMENT_RADIUS = 26;
+const ORNAMENT_MARGIN = 20;
+const ORNAMENT_OPACITY = 0.22;
 
 type Point = { x: number; y: number };
 
@@ -195,6 +208,13 @@ export function JourneyMap({
 
         {/* Start: humble dot. */}
         <Circle cx={start.x} cy={start.y} r={START_RADIUS} fill={colors.ink[500]} />
+
+        {/* Chart compass rose ornament — decorative, watermark opacity. */}
+        <CompassRoseOrnament
+          cx={ORNAMENT_MARGIN + ORNAMENT_RADIUS}
+          cy={height - ORNAMENT_MARGIN - ORNAMENT_RADIUS}
+          radius={ORNAMENT_RADIUS}
+        />
 
         {/* Waypoint marks: chart coordinate rings, not clip-art pins. */}
         {waypointPoints.map((p, i) => (
@@ -321,6 +341,51 @@ function WaypointMark({ cx, cy }: { cx: number; cy: number }) {
       <Circle cx={cx} cy={cy} r={WAYPOINT_INNER} fill={colors.sand[100]} />
       <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE} fill={colors.sea[600]} />
     </>
+  );
+}
+
+function CompassRoseOrnament({ cx, cy, radius }: { cx: number; cy: number; radius: number }) {
+  // Concentric rings + 16 tick marks. Cardinals (N/E/S/W, i%4===0) get
+  // a longer tick that extends past the outer ring; intercardinals sit
+  // inside the ring. This is the read that says "compass card" without
+  // needing letters.
+  const outer = radius;
+  const inner = radius * 0.72;
+  const intercardinalOuter = radius * 0.95;
+  const cardinalOuter = radius * 1.12;
+  const cardinalInner = radius * 0.85;
+  const ticks = [] as { x1: number; y1: number; x2: number; y2: number; isCardinal: boolean }[];
+  for (let i = 0; i < 16; i += 1) {
+    const angle = (i * Math.PI * 2) / 16 - Math.PI / 2;
+    const isCardinal = i % 4 === 0;
+    const t1 = isCardinal ? cardinalInner : inner;
+    const t2 = isCardinal ? cardinalOuter : intercardinalOuter;
+    ticks.push({
+      x1: cx + t1 * Math.cos(angle),
+      y1: cy + t1 * Math.sin(angle),
+      x2: cx + t2 * Math.cos(angle),
+      y2: cy + t2 * Math.sin(angle),
+      isCardinal,
+    });
+  }
+  return (
+    <G opacity={ORNAMENT_OPACITY}>
+      <Circle cx={cx} cy={cy} r={outer} stroke={colors.sea[600]} strokeWidth={0.9} fill="none" />
+      <Circle cx={cx} cy={cy} r={inner} stroke={colors.sea[600]} strokeWidth={0.6} fill="none" />
+      {ticks.map((t, i) => (
+        <Line
+          key={i}
+          x1={t.x1}
+          y1={t.y1}
+          x2={t.x2}
+          y2={t.y2}
+          stroke={colors.sea[600]}
+          strokeWidth={t.isCardinal ? 1.2 : 0.6}
+          strokeLinecap="round"
+        />
+      ))}
+      <Circle cx={cx} cy={cy} r={1.6} fill={colors.sea[600]} />
+    </G>
   );
 }
 
