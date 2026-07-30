@@ -94,6 +94,12 @@ export default function Chart() {
               <Text style={styles.backLabel}>Back</Text>
             </Pressable>
           </Link>
+          <View style={styles.headerSpacer} />
+          <Link href="/journey" asChild>
+            <Pressable style={({ pressed }) => [styles.journeyLink, pressed && styles.pressed]}>
+              <Text style={styles.journeyLinkLabel}>Journey</Text>
+            </Pressable>
+          </Link>
         </View>
 
         <Text style={styles.sectionLabel}>North Star</Text>
@@ -240,6 +246,24 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   backLabel: {
+    color: colors.ink[500],
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+  },
+  headerSpacer: {
+    flex: 1,
+  },
+  journeyLink: {
+    paddingVertical: spacing.s3,
+    paddingLeft: spacing.s4,
+  },
+  journeyLinkLabel: {
+    // Symmetric weight to the Back link on the left — same caption
+    // scale, same ink.500 so the header reads as a quiet frame around
+    // the chart, not a heavy nav bar.
     color: colors.ink[500],
     fontFamily: typography.caption.family,
     fontSize: typography.caption.fontSize,
