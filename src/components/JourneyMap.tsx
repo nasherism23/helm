@@ -82,18 +82,23 @@ const WAYPOINT_CENTRE = 2.5;
 const DESTINATION_STAR_RADIUS = 34;
 const DESTINATION_CENTRE_RADIUS = 5;
 
-// Decorative chart compass rose in the bottom-left corner — the kind
-// of ornament a real nautical chart carries in an empty quadrant.
-// Distinct from the destination star (which is a hero mark): this
-// reads as a compass card (concentric rings + graduated ticks), not
-// a filled star. Sized modestly and at low opacity so it never
-// competes with the route or the destination for the eye's first read
-// (§11.2, §11.7). Placed on the bottom-left because the START label
-// occupies the bottom-centre and waypoint labels never anchor that
-// low-left corner for typical waypoint counts.
-const ORNAMENT_RADIUS = 26;
-const ORNAMENT_MARGIN = 20;
-const ORNAMENT_OPACITY = 0.22;
+// Decorative chart compass rose — a real, confident chart element,
+// the kind an antique nautical chart carries in an empty water area.
+// A compass CARD (concentric rings + graduated degree ticks + wind-
+// point spikes at cardinals and intercardinals + a gold north point),
+// distinct from the destination compass STAR at the top of the map
+// (which is the hero navigational mark). Sits centred on the vertical
+// route corridor in the lower half of the chart; the route runs
+// gracefully over it — a classic chart look ("a plotted course over
+// the rose"), never a floating watermark tacked in a corner.
+//
+// Radius is fixed so the rose reads at a consistent scale on every
+// device; positioned relative to the start dot so it always clears
+// the bottom of the map and never crops. On very short screens (e.g.
+// iPhone SE) it still sits fully composed below the destination label.
+const ORNAMENT_RADIUS = 82;
+const ORNAMENT_GAP_ABOVE_START = 28;
+const ORNAMENT_OPACITY = 0.5;
 
 type Point = { x: number; y: number };
 
@@ -193,6 +198,15 @@ export function JourneyMap({
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <Rect width={width} height={height} fill={colors.sand[100]} />
 
+        {/* Chart compass rose — drawn first so the route can pass over
+            it, the way a plotted course crosses the rose on a real
+            chart. Centred on the vertical corridor in the lower half. */}
+        <CompassRoseOrnament
+          cx={width / 2}
+          cy={start.y - ORNAMENT_RADIUS - ORNAMENT_GAP_ABOVE_START}
+          radius={ORNAMENT_RADIUS}
+        />
+
         {/* The route: dashed sea-glass line, round-capped so the dashes
             read as considered stitches rather than clipped rectangles. */}
         <Path
@@ -208,13 +222,6 @@ export function JourneyMap({
 
         {/* Start: humble dot. */}
         <Circle cx={start.x} cy={start.y} r={START_RADIUS} fill={colors.ink[500]} />
-
-        {/* Chart compass rose ornament — decorative, watermark opacity. */}
-        <CompassRoseOrnament
-          cx={ORNAMENT_MARGIN + ORNAMENT_RADIUS}
-          cy={height - ORNAMENT_MARGIN - ORNAMENT_RADIUS}
-          radius={ORNAMENT_RADIUS}
-        />
 
         {/* Waypoint marks: chart coordinate rings, not clip-art pins. */}
         {waypointPoints.map((p, i) => (
@@ -345,33 +352,87 @@ function WaypointMark({ cx, cy }: { cx: number; cy: number }) {
 }
 
 function CompassRoseOrnament({ cx, cy, radius }: { cx: number; cy: number; radius: number }) {
-  // Concentric rings + 16 tick marks. Cardinals (N/E/S/W, i%4===0) get
-  // a longer tick that extends past the outer ring; intercardinals sit
-  // inside the ring. This is the read that says "compass card" without
-  // needing letters.
+  // Anatomy — matches the composition of a classic chart's compass card:
+  // - Outer graduated ring with 36 fine degree ticks (every 10°) and
+  //   12 heavier major ticks (every 30°). Reads as measurement.
+  // - Inner ring bounds the wind-point pattern inside.
+  // - 4 long cardinal wind points (N/E/S/W) — diamond-shape spikes
+  //   from centre out toward the inner ring. North is `sun.500` so
+  //   the whole rose has one warm accent (§11.2), matching the app.
+  // - 4 shorter intercardinal wind points (NE/SE/SW/NW) between them.
+  // - A small centre disc where all the spikes meet.
   const outer = radius;
-  const inner = radius * 0.72;
-  const intercardinalOuter = radius * 0.95;
-  const cardinalOuter = radius * 1.12;
-  const cardinalInner = radius * 0.85;
-  const ticks = [] as { x1: number; y1: number; x2: number; y2: number; isCardinal: boolean }[];
-  for (let i = 0; i < 16; i += 1) {
-    const angle = (i * Math.PI * 2) / 16 - Math.PI / 2;
-    const isCardinal = i % 4 === 0;
-    const t1 = isCardinal ? cardinalInner : inner;
-    const t2 = isCardinal ? cardinalOuter : intercardinalOuter;
+  const inner = radius * 0.68;
+
+  // Degree ticks around the outer ring.
+  const fineTickInner = radius * 0.92;
+  const fineTickOuter = radius * 0.99;
+  const majorTickInner = radius * 0.86;
+  const majorTickOuter = radius * 1.02;
+  const ticks = [] as {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    isMajor: boolean;
+  }[];
+  for (let deg = 0; deg < 360; deg += 10) {
+    const angle = (deg * Math.PI) / 180 - Math.PI / 2;
+    const isMajor = deg % 30 === 0;
+    const t1 = isMajor ? majorTickInner : fineTickInner;
+    const t2 = isMajor ? majorTickOuter : fineTickOuter;
     ticks.push({
       x1: cx + t1 * Math.cos(angle),
       y1: cy + t1 * Math.sin(angle),
       x2: cx + t2 * Math.cos(angle),
       y2: cy + t2 * Math.sin(angle),
-      isCardinal,
+      isMajor,
     });
   }
+
+  // A wind-point diamond: tip at outer distance from centre, two
+  // shoulders half-way along the axis, meeting back at the centre.
+  const windPointPath = (angle: number, outerR: number, midR: number, halfW: number): string => {
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    // Perpendicular to (cosA, sinA) is (-sinA, cosA).
+    const perpX = -sinA;
+    const perpY = cosA;
+    const tipX = cx + outerR * cosA;
+    const tipY = cy + outerR * sinA;
+    const midLX = cx + midR * cosA + halfW * perpX;
+    const midLY = cy + midR * sinA + halfW * perpY;
+    const midRX = cx + midR * cosA - halfW * perpX;
+    const midRY = cy + midR * sinA - halfW * perpY;
+    return [
+      `${tipX.toFixed(2)},${tipY.toFixed(2)}`,
+      `${midLX.toFixed(2)},${midLY.toFixed(2)}`,
+      `${cx.toFixed(2)},${cy.toFixed(2)}`,
+      `${midRX.toFixed(2)},${midRY.toFixed(2)}`,
+    ].join(' ');
+  };
+
+  const cardinalOuterR = radius * 0.62;
+  const cardinalMidR = radius * 0.24;
+  const cardinalHalfW = radius * 0.1;
+  const intercardinalOuterR = radius * 0.44;
+  const intercardinalMidR = radius * 0.18;
+  const intercardinalHalfW = radius * 0.07;
+
+  // Cardinal (N/E/S/W) angles — N is straight up (−π/2 in screen coords).
+  const cardinalAngles = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2 - Math.PI / 2);
+  // Intercardinal (NE/SE/SW/NW) angles — offset 45° from cardinals.
+  const intercardinalAngles = [0, 1, 2, 3].map(
+    (i) => (i * Math.PI) / 2 + Math.PI / 4 - Math.PI / 2,
+  );
+
   return (
     <G opacity={ORNAMENT_OPACITY}>
-      <Circle cx={cx} cy={cy} r={outer} stroke={colors.sea[600]} strokeWidth={0.9} fill="none" />
-      <Circle cx={cx} cy={cy} r={inner} stroke={colors.sea[600]} strokeWidth={0.6} fill="none" />
+      {/* Rings. */}
+      <Circle cx={cx} cy={cy} r={outer} stroke={colors.sea[600]} strokeWidth={1.2} fill="none" />
+      <Circle cx={cx} cy={cy} r={inner} stroke={colors.sea[600]} strokeWidth={0.8} fill="none" />
+
+      {/* Degree ticks. */}
       {ticks.map((t, i) => (
         <Line
           key={i}
@@ -380,11 +441,34 @@ function CompassRoseOrnament({ cx, cy, radius }: { cx: number; cy: number; radiu
           x2={t.x2}
           y2={t.y2}
           stroke={colors.sea[600]}
-          strokeWidth={t.isCardinal ? 1.2 : 0.6}
+          strokeWidth={t.isMajor ? 1.1 : 0.55}
           strokeLinecap="round"
         />
       ))}
-      <Circle cx={cx} cy={cy} r={1.6} fill={colors.sea[600]} />
+
+      {/* Intercardinal wind points — drawn first so cardinals sit on top
+          at the shared centre. */}
+      {intercardinalAngles.map((a, i) => (
+        <Polygon
+          key={`inter-${i}`}
+          points={windPointPath(a, intercardinalOuterR, intercardinalMidR, intercardinalHalfW)}
+          fill={colors.sea[600]}
+          fillOpacity={0.55}
+        />
+      ))}
+
+      {/* Cardinal wind points. North is sun-gold — the one warm accent
+          in the rose (§11.2). The others hold sea-glass. */}
+      {cardinalAngles.map((a, i) => (
+        <Polygon
+          key={`card-${i}`}
+          points={windPointPath(a, cardinalOuterR, cardinalMidR, cardinalHalfW)}
+          fill={i === 0 ? colors.sun[500] : colors.sea[600]}
+        />
+      ))}
+
+      {/* Centre disc. */}
+      <Circle cx={cx} cy={cy} r={radius * 0.06} fill={colors.sea[600]} />
     </G>
   );
 }
