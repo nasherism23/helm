@@ -1,58 +1,85 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { JourneyMap, type MapWaypoint } from '@/components/JourneyMap';
 import { openDb } from '@/lib/db';
+import type { Waypoint } from '@/lib/db/types';
 import { useHelmFonts } from '@/theme/fonts';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { colors, effects, radii, spacing, typography } from '@/theme/tokens';
 
 /**
- * The Voyage screen — DESIGN §6, §10.5.
+ * The Voyage screen — DESIGN §6, §10.5, §11.
  *
- * A full-bleed nautical chart of the user's voyage AND the place
- * where waypoints are managed. One screen, both jobs: the map is the
- * hero, waypoint controls sit quietly around it.
+ * One screen, both jobs: the map is the hero, waypoint management sits
+ * quietly around it. Route/journey stays the star (§11.1); the header's
+ * Add link and the on-marker tap-through both live at the calmer edge.
  *
  * Reached in two ways:
- * 1. Post-onboarding (`?from=onboarding`), as the visual payoff and
- *    the teaching moment for the destination → waypoints → path model.
- *    Continue button routes to home via `router.replace('/')` so back
- *    doesn't drop the user back into onboarding.
- * 2. Home nav's Voyage tab (pushed onto the stack) — Back returns to
- *    home. Same screen, just no `from=onboarding` param.
+ * 1. Post-onboarding (`?from=onboarding`) as the visual payoff — no
+ *    top header, no Add link, just the map + Continue. First sight
+ *    of the user's own voyage is uncluttered by chrome.
+ * 2. Home nav's Voyage tab — Back on the left, Add on the right,
+ *    marker taps open a management sheet.
  *
- * Empty-state (no waypoints) surfaces a warm invitation to add the
- * first waypoint inline, rather than rendering a broken two-dot map.
+ * Empty-state (no waypoints) surfaces a warm invitation with the same
+ * Add composer inline, rather than rendering a broken two-dot map.
  */
+
+const MAX_VISIBLE_MARKS = 20;
+
+type LoadedState = {
+  northStar: string | null;
+  northStarId: number | null;
+  waypoints: Waypoint[];
+  completedByWaypoint: Record<number, number>;
+};
 
 export default function Voyage() {
   const router = useRouter();
   const { loaded } = useHelmFonts();
   const { width, height } = useWindowDimensions();
-  const [northStar, setNorthStar] = useState<string | null>(null);
-  const [waypoints, setWaypoints] = useState<MapWaypoint[]>([]);
-  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<LoadedState | null>(null);
+  const [selectedWaypointId, setSelectedWaypointId] = useState<number | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [composerLabel, setComposerLabel] = useState('');
+  const [composerDetail, setComposerDetail] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const params = useLocalSearchParams<{ from?: string }>();
   const fromOnboarding = params.from === 'onboarding';
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const db = await openDb();
-      const ns = await db.northStar.getActive();
-      const wps = await db.waypoints.list({ activeOnly: true });
-      if (cancelled) return;
-      setNorthStar(ns?.text ?? null);
-      setWaypoints(wps.map((w) => ({ id: w.id, label: w.label })));
-      setReady(true);
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    const db = await openDb();
+    const ns = await db.northStar.getActive();
+    const wps = await db.waypoints.list({ activeOnly: true });
+    const counts: Record<number, number> = {};
+    for (const w of wps) {
+      counts[w.id] = (await db.degrees.listByWaypoint(w.id)).length;
+    }
+    setState({
+      northStar: ns?.text ?? null,
+      northStarId: ns?.id ?? null,
+      waypoints: wps,
+      completedByWaypoint: counts,
+    });
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const advance = () => {
     if (fromOnboarding) {
@@ -62,52 +89,319 @@ export default function Voyage() {
     }
   };
 
-  const goSetWaypoints = () => {
-    router.replace('/chart');
+  const editNorthStar = () => {
+    router.push('/onboarding/north-star');
   };
 
-  if (!loaded || !ready) return <SafeAreaView style={styles.screen} />;
+  const openAdd = () => {
+    setComposerLabel('');
+    setComposerDetail('');
+    setAddOpen(true);
+  };
 
+  const saveNewWaypoint = async () => {
+    if (!state?.northStarId) return;
+    const label = composerLabel.trim();
+    if (label.length === 0) return;
+    setSaving(true);
+    try {
+      const db = await openDb();
+      await db.waypoints.create({
+        northStarId: state.northStarId,
+        label,
+        ...(composerDetail.trim() ? { detail: composerDetail.trim() } : {}),
+      });
+      setAddOpen(false);
+      setComposerLabel('');
+      setComposerDetail('');
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeWaypoint = (id: number) => {
+    Alert.alert(
+      'Remove this waypoint?',
+      'The steps you logged toward it stay in your log; the mark comes off the chart.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'default',
+          onPress: async () => {
+            const db = await openDb();
+            await db.waypoints.remove(id);
+            setSelectedWaypointId(null);
+            await load();
+          },
+        },
+      ],
+    );
+  };
+
+  const mapWaypoints: MapWaypoint[] = useMemo(
+    () => (state?.waypoints ?? []).map((w) => ({ id: w.id, label: w.label })),
+    [state?.waypoints],
+  );
+  const selectedWaypoint = useMemo(
+    () => state?.waypoints.find((w) => w.id === selectedWaypointId) ?? null,
+    [state?.waypoints, selectedWaypointId],
+  );
+
+  if (!loaded || !state) return <SafeAreaView style={styles.screen} />;
+
+  const { northStar, waypoints } = state;
   const showMap = northStar !== null && waypoints.length > 0;
 
-  // Available drawing area for the map — the full screen inside safe
-  // area with a small bottom reserve for the Continue action.
-  const mapHeight = height - 128;
+  // Reserve room for chrome. Post-onboarding renders no header and a
+  // Continue footer; every other entry renders a header (Back + Add)
+  // and no footer. Either way, the map's start dot and destination
+  // clear whichever chrome is present.
+  const chromeReserve = 72;
+  const mapHeight = height - chromeReserve;
 
   return (
     <View style={styles.screen}>
-      {showMap ? (
-        <JourneyMap northStar={northStar} waypoints={waypoints} width={width} height={mapHeight} />
-      ) : (
-        <SafeAreaView style={styles.emptyWrap}>
-          <View style={styles.emptyBody}>
-            <Text style={styles.emptyTitle}>Your journey starts as soon as you name a mark.</Text>
-            <Text style={styles.emptyHelp}>
-              Add a waypoint or two on the Chart — the route will draw itself.
-            </Text>
-            <Pressable
-              onPress={goSetWaypoints}
-              style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-            >
-              <Text style={styles.primaryLabel}>Go to the Chart</Text>
+      {!fromOnboarding ? (
+        <SafeAreaView style={styles.header} edges={['top']}>
+          <Link href="/" asChild>
+            <Pressable style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
+              <Text style={styles.headerLabel}>Back</Text>
             </Pressable>
-          </View>
-        </SafeAreaView>
-      )}
-
-      {showMap ? (
-        <SafeAreaView style={styles.footer} edges={['bottom']}>
+          </Link>
+          <View style={styles.headerSpacer} />
           <Pressable
-            onPress={advance}
-            style={({ pressed }) => [styles.continue, pressed && styles.pressed]}
+            onPress={openAdd}
+            style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
           >
-            <Text style={styles.continueLabel}>
-              {fromOnboarding ? 'Continue to the Helm' : 'Back'}
-            </Text>
+            <Text style={styles.headerLabel}>Add waypoint</Text>
           </Pressable>
         </SafeAreaView>
       ) : null}
+
+      <View style={styles.mapWrap}>
+        {showMap ? (
+          <JourneyMap
+            northStar={northStar}
+            waypoints={mapWaypoints}
+            width={width}
+            height={mapHeight}
+            onWaypointPress={setSelectedWaypointId}
+            onNorthStarPress={editNorthStar}
+          />
+        ) : (
+          <EmptyVoyage northStarPresent={northStar !== null} onAdd={openAdd} />
+        )}
+      </View>
+
+      {fromOnboarding ? (
+        <SafeAreaView style={styles.footer} edges={['bottom']}>
+          <Pressable
+            onPress={advance}
+            style={({ pressed }) => [styles.footerAction, pressed && styles.pressed]}
+          >
+            <Text style={styles.footerLabel}>Continue to the Helm</Text>
+          </Pressable>
+        </SafeAreaView>
+      ) : null}
+
+      <WaypointSheet
+        waypoint={selectedWaypoint}
+        completed={selectedWaypoint ? (state.completedByWaypoint[selectedWaypoint.id] ?? 0) : 0}
+        onDismiss={() => setSelectedWaypointId(null)}
+        onRemove={selectedWaypoint ? () => removeWaypoint(selectedWaypoint.id) : () => undefined}
+      />
+
+      <AddWaypointSheet
+        visible={addOpen}
+        label={composerLabel}
+        detail={composerDetail}
+        saving={saving}
+        onLabelChange={setComposerLabel}
+        onDetailChange={setComposerDetail}
+        onDismiss={() => setAddOpen(false)}
+        onSave={saveNewWaypoint}
+      />
     </View>
+  );
+}
+
+function EmptyVoyage({
+  northStarPresent,
+  onAdd,
+}: {
+  northStarPresent: boolean;
+  onAdd: () => void;
+}) {
+  if (!northStarPresent) {
+    return (
+      <View style={styles.emptyBody}>
+        <Text style={styles.emptyTitle}>Name a North Star first.</Text>
+        <Text style={styles.emptyHelp}>The chart draws once you have somewhere to point.</Text>
+        <Link href="/onboarding/north-star" asChild>
+          <Pressable style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
+            <Text style={styles.primaryLabel}>Set your North Star</Text>
+          </Pressable>
+        </Link>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.emptyBody}>
+      <Text style={styles.emptyTitle}>Your journey starts as soon as you name a mark.</Text>
+      <Text style={styles.emptyHelp}>Add a waypoint or two — the route will draw itself.</Text>
+      <Pressable
+        onPress={onAdd}
+        style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+      >
+        <Text style={styles.primaryLabel}>Add your first waypoint</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function WaypointSheet({
+  waypoint,
+  completed,
+  onDismiss,
+  onRemove,
+}: {
+  waypoint: Waypoint | null;
+  completed: number;
+  onDismiss: () => void;
+  onRemove: () => void;
+}) {
+  const visible = waypoint !== null;
+  const shown = Math.min(completed, MAX_VISIBLE_MARKS);
+  const overflow = completed - shown;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onDismiss}
+      statusBarTranslucent
+    >
+      <Pressable style={styles.sheetBackdrop} onPress={onDismiss}>
+        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          {waypoint ? (
+            <>
+              <Text style={styles.sheetLabel}>{waypoint.label}</Text>
+              {waypoint.detail ? <Text style={styles.sheetDetail}>{waypoint.detail}</Text> : null}
+
+              <Text style={styles.sheetMeta}>
+                {completed === 0
+                  ? 'No steps yet — your next one starts here.'
+                  : completed === 1
+                    ? '1 step taken'
+                    : `${completed} steps taken`}
+              </Text>
+
+              {completed > 0 ? (
+                <View style={styles.routeWrap}>
+                  <View style={styles.routeLine} />
+                  <View style={styles.routeMarks}>
+                    {Array.from({ length: shown }).map((_, i) => (
+                      <View key={i} style={styles.mark} />
+                    ))}
+                    <View style={styles.nextMark} />
+                  </View>
+                </View>
+              ) : null}
+              {overflow > 0 ? <Text style={styles.overflow}>{`+${overflow} more`}</Text> : null}
+
+              <View style={styles.sheetActions}>
+                <Pressable
+                  onPress={onDismiss}
+                  style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryLabel}>Close</Text>
+                </Pressable>
+                <Pressable
+                  onPress={onRemove}
+                  style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+                >
+                  <Text style={styles.removeLabel}>Remove waypoint</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function AddWaypointSheet({
+  visible,
+  label,
+  detail,
+  saving,
+  onLabelChange,
+  onDetailChange,
+  onDismiss,
+  onSave,
+}: {
+  visible: boolean;
+  label: string;
+  detail: string;
+  saving: boolean;
+  onLabelChange: (v: string) => void;
+  onDetailChange: (v: string) => void;
+  onDismiss: () => void;
+  onSave: () => void;
+}) {
+  const canSave = label.trim().length > 0 && !saving;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onDismiss}
+      statusBarTranslucent
+    >
+      <Pressable style={styles.sheetBackdrop} onPress={onDismiss}>
+        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <Text style={styles.sheetPrompt}>A new mark on the chart</Text>
+          <TextInput
+            value={label}
+            onChangeText={onLabelChange}
+            placeholder="Live near water"
+            placeholderTextColor={colors.ink[500]}
+            style={styles.composerLabel}
+            autoFocus
+          />
+          <TextInput
+            value={detail}
+            onChangeText={onDetailChange}
+            placeholder="Optional: a note to yourself."
+            placeholderTextColor={colors.ink[500]}
+            style={styles.composerDetail}
+          />
+          <View style={styles.sheetActions}>
+            <Pressable
+              onPress={onDismiss}
+              style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+            >
+              <Text style={styles.secondaryLabel}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={onSave}
+              disabled={!canSave}
+              style={({ pressed }) => [
+                styles.primaryInline,
+                pressed && styles.pressed,
+                !canSave && styles.disabled,
+              ]}
+            >
+              <Text style={styles.primaryLabel}>{saving ? 'Saving' : 'Add'}</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -115,6 +409,28 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.sand[100],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.gutter,
+  },
+  headerAction: {
+    paddingVertical: spacing.s3,
+  },
+  headerLabel: {
+    color: colors.ink[500],
+    fontFamily: typography.caption.family,
+    fontSize: typography.caption.fontSize,
+    lineHeight: typography.caption.lineHeight,
+    letterSpacing: typography.caption.letterSpacing,
+    textTransform: typography.caption.textTransform,
+  },
+  headerSpacer: {
+    flex: 1,
+  },
+  mapWrap: {
+    flex: 1,
   },
   footer: {
     position: 'absolute',
@@ -124,11 +440,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: spacing.s5,
   },
-  continue: {
+  footerAction: {
     paddingHorizontal: spacing.s6,
     paddingVertical: spacing.s3,
   },
-  continueLabel: {
+  footerLabel: {
     color: colors.ink[500],
     fontFamily: typography.body.family,
     fontSize: typography.body.fontSize,
@@ -137,12 +453,10 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
-  emptyWrap: {
+  emptyBody: {
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.gutter,
-  },
-  emptyBody: {
     gap: spacing.s6,
   },
   emptyTitle: {
@@ -165,11 +479,144 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     backgroundColor: colors.sun[500],
   },
+  primaryInline: {
+    paddingHorizontal: spacing.s6,
+    paddingVertical: spacing.s3,
+    borderRadius: radii.pill,
+    backgroundColor: colors.sun[500],
+  },
   primaryLabel: {
     // Small text on gold reads with ink, not white — DESIGN §7 contrast rule.
     color: colors.ink[900],
     fontFamily: typography.bodyStrong.family,
     fontSize: typography.bodyStrong.fontSize,
     lineHeight: typography.bodyStrong.lineHeight,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  sheetBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: effects.overlay,
+  },
+  sheet: {
+    backgroundColor: colors.foam[0],
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.section,
+    paddingBottom: spacing.hero,
+    borderTopLeftRadius: radii.card,
+    borderTopRightRadius: radii.card,
+  },
+  sheetLabel: {
+    color: colors.ink[900],
+    fontFamily: typography.title.family,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
+  },
+  sheetDetail: {
+    marginTop: spacing.s2,
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  sheetMeta: {
+    marginTop: spacing.s5,
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  sheetPrompt: {
+    color: colors.ink[900],
+    fontFamily: typography.title.family,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
+    marginBottom: spacing.s4,
+  },
+  composerLabel: {
+    color: colors.ink[900],
+    fontFamily: typography.body.family,
+    fontSize: 19,
+    lineHeight: 28,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.sea[200],
+    paddingVertical: spacing.s4,
+    marginTop: spacing.s3,
+  },
+  composerDetail: {
+    marginTop: spacing.s4,
+    color: colors.ink[900],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.sea[200],
+    paddingVertical: spacing.s3,
+  },
+  routeWrap: {
+    marginTop: spacing.s5,
+    height: 14,
+    justifyContent: 'center',
+  },
+  routeLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: colors.sea[200],
+  },
+  routeMarks: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    height: 14,
+  },
+  mark: {
+    width: 2,
+    height: 14,
+    backgroundColor: colors.sea[400],
+  },
+  nextMark: {
+    width: 3,
+    height: 14,
+    borderRadius: 1.5,
+    backgroundColor: colors.sun[500],
+  },
+  overflow: {
+    marginTop: spacing.s3,
+    color: colors.ink[500],
+    fontFamily: typography.data.family,
+    fontSize: typography.data.fontSize,
+    letterSpacing: typography.data.letterSpacing,
+  },
+  sheetActions: {
+    marginTop: spacing.section,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.s4,
+  },
+  secondary: {
+    paddingHorizontal: spacing.s5,
+    paddingVertical: spacing.s3,
+  },
+  secondaryLabel: {
+    color: colors.ink[500],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+  },
+  remove: {
+    paddingHorizontal: spacing.s5,
+    paddingVertical: spacing.s3,
+  },
+  removeLabel: {
+    // Destructive action in coral, not red (DESIGN §9). Coral gives
+    // the action the warmth of "care needed" without any alarm.
+    color: colors.coral[400],
+    fontFamily: typography.body.family,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
   },
 });

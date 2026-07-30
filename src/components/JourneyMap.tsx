@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 
 import { colors, typography } from '@/theme/tokens';
@@ -49,7 +49,20 @@ type Props = {
   waypoints: readonly MapWaypoint[];
   width: number;
   height: number;
+  /**
+   * Tap on a waypoint mark. Optional — omit and the marks render as
+   * static chart glyphs. Provided by Voyage so the same map can double
+   * as the waypoint management surface (DESIGN §6).
+   */
+  onWaypointPress?: (id: number) => void;
+  /** Tap on the destination star or its label — routes to NS editor. */
+  onNorthStarPress?: () => void;
 };
+
+// Tap target radius for interactive marks — larger than the visual
+// glyph so a fingertip catches even near the outer ring.
+const WAYPOINT_TAP_RADIUS = 26;
+const DESTINATION_TAP_RADIUS = 48;
 
 // Inset the chart from its container so labels have room to breathe.
 const PADDING_X = 32;
@@ -146,7 +159,14 @@ const compassRosePoints = (cx: number, cy: number, r: number): string => {
   return pts.join(' ');
 };
 
-export function JourneyMap({ northStar, waypoints, width, height }: Props) {
+export function JourneyMap({
+  northStar,
+  waypoints,
+  width,
+  height,
+  onWaypointPress,
+  onNorthStarPress,
+}: Props) {
   const {
     start,
     waypoints: waypointPoints,
@@ -247,6 +267,49 @@ export function JourneyMap({ northStar, waypoints, width, height }: Props) {
       >
         {northStar}
       </Text>
+
+      {/* Interactive tap targets — invisible circles layered over the
+          SVG glyphs. Larger radius than the visual mark so a fingertip
+          catches even off-centre. Only rendered when the caller wires
+          the handler, so a static map has no ghost hit-boxes. */}
+      {onWaypointPress
+        ? waypointPoints.map((p, i) => {
+            const wp = waypoints[i]!;
+            return (
+              <Pressable
+                key={`tap-${wp.id}`}
+                onPress={() => onWaypointPress(wp.id)}
+                style={({ pressed }) => [
+                  styles.tapTarget,
+                  {
+                    top: p.y - WAYPOINT_TAP_RADIUS,
+                    left: p.x - WAYPOINT_TAP_RADIUS,
+                    width: WAYPOINT_TAP_RADIUS * 2,
+                    height: WAYPOINT_TAP_RADIUS * 2,
+                    borderRadius: WAYPOINT_TAP_RADIUS,
+                  },
+                  pressed && styles.tapTargetPressed,
+                ]}
+              />
+            );
+          })
+        : null}
+      {onNorthStarPress ? (
+        <Pressable
+          onPress={onNorthStarPress}
+          style={({ pressed }) => [
+            styles.tapTarget,
+            {
+              top: destination.y - DESTINATION_TAP_RADIUS,
+              left: destination.x - DESTINATION_TAP_RADIUS,
+              width: DESTINATION_TAP_RADIUS * 2,
+              height: DESTINATION_TAP_RADIUS * 2,
+              borderRadius: DESTINATION_TAP_RADIUS,
+            },
+            pressed && styles.tapTargetPressed,
+          ]}
+        />
+      ) : null}
     </View>
   );
 }
@@ -289,5 +352,14 @@ const styles = StyleSheet.create({
     // Cap the destination label to a comfortable vertical slot so a
     // long North Star can shrink to fit without pushing off the chart.
     maxHeight: typography.display.lineHeight * 3,
+  },
+  tapTarget: {
+    position: 'absolute',
+  },
+  tapTargetPressed: {
+    // Faint sea-glass wash on press so the tap registers visually
+    // without altering the underlying glyph's colour.
+    backgroundColor: colors.sea[100],
+    opacity: 0.5,
   },
 });
