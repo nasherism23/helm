@@ -243,6 +243,7 @@ export default function Voyage() {
             width={width}
             height={mapHeight}
             reachedCount={reachedCount}
+            assembleOnMount
             onWaypointPress={setSelectedWaypointId}
             onNorthStarPress={editNorthStar}
           />

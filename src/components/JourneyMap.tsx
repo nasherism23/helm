@@ -1,7 +1,19 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 
+import { useReducedMotion } from '@/motion/useReducedMotion';
 import { colors, typography } from '@/theme/tokens';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedG = Animated.createAnimatedComponent(G);
 
 /**
  * The Journey Map — DESIGN §10.5.
@@ -34,12 +46,20 @@ import { colors, typography } from '@/theme/tokens';
  * inviting message rather than rendering a stub map — a chart with
  * only a start and a destination reads as "nothing to plot yet."
  *
- * Static composition this session per §10.5's phased scope. No
- * animation, no achievement-reactivity. Seams for both are clean:
- * the component takes typed props and has no internal state, so a
- * later phase can layer route-drawing in via a shared value on the
- * `<Path>` stroke-dashoffset, and waypoint-lit-on-completion via a
- * `completedIds` prop that swaps mark colours.
+ * Entry animation (§11.9) — when `assembleOnMount` is true, the route
+ * draws itself in sequence: each segment reveals via a strokeDashoffset
+ * animation from START outward, waypoint markers fade in as the line
+ * touches them, and the destination compass rose arrives with the last
+ * beat. Labels for waypoints + destination fade in together with the
+ * destination. Total time scales with waypoint count and stays under
+ * ~2s. Reduced motion renders the map complete without animation.
+ *
+ * Reached state (§10.5 achievement layer) — `reachedCount` toggles
+ * per-segment styling: solid + bright sea-glass for the trail behind
+ * the traveler, dashed + faded for the water ahead. Marker glyphs
+ * swap from open sea-glass ring (ahead) to filled sun-gold disc
+ * (reached). Opacity transitions smoothly when reachedness flips
+ * after entry; the dasharray flip lands on the next render.
  */
 
 export type MapWaypoint = { id: number; label: string };
@@ -66,6 +86,15 @@ type Props = {
    * so the solid trail flows from the start outward without gaps.
    */
   reachedCount?: number;
+  /**
+   * When true, the route draws itself in sequence on mount — segment
+   * by segment from START to destination, each waypoint marker fading
+   * in as the line reaches it, the North Star arriving last. Total
+   * time scales with the waypoint count and stays under ~2s. Reduced
+   * motion renders the map complete without animation. Defaults to
+   * false so a passive preview render stays static.
+   */
+  assembleOnMount?: boolean;
 };
 
 // Tap target radius for interactive marks — larger than the visual
@@ -108,6 +137,21 @@ const DESTINATION_CENTRE_RADIUS = 5;
 const ORNAMENT_RADIUS = 82;
 const ORNAMENT_GAP_ABOVE_START = 28;
 const ORNAMENT_OPACITY = 0.5;
+
+// Entry animation — the route drawing itself when the map opens. Per
+// DESIGN §11.9 (considered motion): rare, meaningful, buoyant. Timed so
+// the total sequence lands under 2s for a typical 4-waypoint chart —
+// hopeful, not slow.
+const SEGMENT_DRAW_MS = 340;
+const SEGMENT_STAGGER_MS = 240;
+const CROSSFADE_MS = 220;
+const MARKER_APPEAR_MS = 300;
+// Marker begins fading in slightly before its incoming segment finishes
+// drawing, so the line and the marker land as one continuous beat
+// rather than as two separate events.
+const MARKER_APPEAR_LEAD_MS = 60;
+const DESTINATION_APPEAR_MS = 420;
+const DESTINATION_APPEAR_LEAD_MS = 80;
 
 type Point = { x: number; y: number };
 
@@ -205,7 +249,10 @@ export function JourneyMap({
   onWaypointPress,
   onNorthStarPress,
   reachedCount = 0,
+  assembleOnMount = false,
 }: Props) {
+  const reduced = useReducedMotion();
+  const animate = assembleOnMount && !reduced;
   const {
     start,
     waypoints: waypointPoints,
@@ -215,6 +262,25 @@ export function JourneyMap({
   const segments = segmentsThrough(allRoutePoints);
   // Clamp to a sane range in case the caller passes something odd.
   const clampedReached = Math.max(0, Math.min(reachedCount, waypoints.length));
+  // Marker/destination timing is derived from segment index so the
+  // whole sequence stays in phase — line reaches the marker and the
+  // marker fades in as one beat.
+  const destinationIndex = segments.length - 1;
+
+  // Waypoint + destination labels fade in together as the destination
+  // arrives. Keeping them tied to a single shared value avoids per-
+  // label mounting complexity; the START label stays static since
+  // it's the reference point that's always there.
+  const labelsOpacity = useSharedValue(animate ? 0 : 1);
+  useEffect(() => {
+    if (!animate) return;
+    const labelStart = Math.max(
+      0,
+      destinationIndex * SEGMENT_STAGGER_MS + SEGMENT_DRAW_MS - DESTINATION_APPEAR_LEAD_MS,
+    );
+    labelsOpacity.value = withDelay(labelStart, withTiming(1, { duration: DESTINATION_APPEAR_MS }));
+  }, [animate, destinationIndex, labelsOpacity]);
+  const labelAnimatedStyle = useAnimatedStyle(() => ({ opacity: labelsOpacity.value }));
 
   return (
     <View style={{ width, height }}>
@@ -233,54 +299,44 @@ export function JourneyMap({
         {/* Route, drawn as per-segment paths so each segment can carry
             its own reached-vs-ahead styling. Segments before the
             reached front render solid + bright (the water you've
-            sailed); the rest render dashed + faded (the water ahead). */}
-        {segments.map((seg, i) => {
-          const isReached = i < clampedReached;
-          return (
-            <Path
-              key={`seg-${i}`}
-              d={seg.d}
-              stroke={colors.sea[600]}
-              strokeWidth={isReached ? 2.6 : 2.25}
-              {...(isReached ? {} : { strokeDasharray: '7 6' })}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              opacity={isReached ? 1 : 0.55}
-            />
-          );
-        })}
+            sailed); the rest render dashed + faded (the water ahead).
+            On mount, each segment draws in sequence via a stroke-
+            dashoffset animation; the target style crossfades in as the
+            draw layer fades out (§11.9). */}
+        {segments.map((seg, i) => (
+          <AnimatedSegment
+            key={`seg-${i}`}
+            segment={seg}
+            index={i}
+            isReached={i < clampedReached}
+            animate={animate}
+          />
+        ))}
 
         {/* Start: humble dot. */}
         <Circle cx={start.x} cy={start.y} r={START_RADIUS} fill={colors.ink[500]} />
 
-        {/* Waypoint marks — reached (behind you) render as a solid
-            gold disc, unreached (ahead) as the sea-glass chart ring. */}
-        {waypointPoints.map((p, i) => {
-          const isReached = i < clampedReached;
-          return isReached ? (
-            <ReachedWaypointMark key={waypoints[i]!.id} cx={p.x} cy={p.y} />
-          ) : (
-            <WaypointMark key={waypoints[i]!.id} cx={p.x} cy={p.y} />
-          );
-        })}
+        {/* Waypoint marks — reached render as a solid gold disc,
+            unreached as the sea-glass chart ring. Fade in as the
+            preceding segment finishes drawing on entry. */}
+        {waypointPoints.map((p, i) => (
+          <AnimatedMark
+            key={waypoints[i]!.id}
+            cx={p.x}
+            cy={p.y}
+            segmentIndex={i}
+            isReached={i < clampedReached}
+            animate={animate}
+          />
+        ))}
 
-        {/* Destination compass rose — the hero. */}
-        <Polygon
-          points={compassRosePoints(destination.x, destination.y, DESTINATION_STAR_RADIUS)}
-          fill={colors.sun[500]}
-        />
-        <Circle
+        {/* Destination compass rose — the hero. Fades in after the
+            last segment draws. */}
+        <AnimatedDestination
           cx={destination.x}
           cy={destination.y}
-          r={DESTINATION_CENTRE_RADIUS}
-          fill={colors.sand[100]}
-        />
-        <Circle
-          cx={destination.x}
-          cy={destination.y}
-          r={DESTINATION_CENTRE_RADIUS * 0.45}
-          fill={colors.sun[500]}
+          segmentIndex={destinationIndex}
+          animate={animate}
         />
       </Svg>
 
@@ -294,7 +350,7 @@ export function JourneyMap({
         const wp = waypoints[i]!;
         const isRight = p.x > width / 2;
         return (
-          <Text
+          <Animated.Text
             key={wp.id}
             style={[
               styles.waypointLabel,
@@ -306,17 +362,18 @@ export function JourneyMap({
                 right: isRight ? width - (p.x - WAYPOINT_OUTER - 10) : PADDING_X,
                 textAlign: isRight ? 'right' : 'left',
               },
+              labelAnimatedStyle,
             ]}
             numberOfLines={2}
             adjustsFontSizeToFit
             minimumFontScale={0.7}
           >
             {wp.label}
-          </Text>
+          </Animated.Text>
         );
       })}
 
-      <Text
+      <Animated.Text
         style={[
           styles.destinationLabel,
           {
@@ -324,13 +381,14 @@ export function JourneyMap({
             left: PADDING_X,
             width: width - PADDING_X * 2,
           },
+          labelAnimatedStyle,
         ]}
         numberOfLines={3}
         adjustsFontSizeToFit
         minimumFontScale={0.55}
       >
         {northStar}
-      </Text>
+      </Animated.Text>
 
       {/* Interactive tap targets — invisible circles layered over the
           SVG glyphs. Larger radius than the visual mark so a fingertip
@@ -378,28 +436,182 @@ export function JourneyMap({
   );
 }
 
-function WaypointMark({ cx, cy }: { cx: number; cy: number }) {
+function AnimatedSegment({
+  segment,
+  index,
+  isReached,
+  animate,
+}: {
+  segment: Segment;
+  index: number;
+  isReached: boolean;
+  animate: boolean;
+}) {
+  // Target style opacity: 1 for the confident, reached trail; 0.55 for
+  // the faded "water ahead" dashed portion.
+  const targetOpacity = isReached ? 1 : 0.55;
+
+  // Three shared values per segment: dashoffset on the draw layer
+  // (animates length → 0 to reveal the line), opacity on the target
+  // layer (0 → targetOpacity as the draw layer fades out), and opacity
+  // on the draw layer (1 → 0 to hand off cleanly).
+  const dashOffset = useSharedValue(animate ? segment.length : 0);
+  const endOpacity = useSharedValue(animate ? 0 : targetOpacity);
+  const drawOpacity = useSharedValue(animate ? 1 : 0);
+
+  useEffect(() => {
+    if (!animate) return;
+    const drawStart = index * SEGMENT_STAGGER_MS;
+    const drawEnd = drawStart + SEGMENT_DRAW_MS;
+    dashOffset.value = withDelay(drawStart, withTiming(0, { duration: SEGMENT_DRAW_MS }));
+    // Crossfade begins slightly before the draw finishes so the target
+    // style (dashed for unreached, solid for reached) picks up as the
+    // draw layer bows out — no visible pop at the handoff.
+    const crossfadeAt = Math.max(0, drawEnd - 40);
+    endOpacity.value = withDelay(
+      crossfadeAt,
+      withTiming(targetOpacity, { duration: CROSSFADE_MS }),
+    );
+    drawOpacity.value = withDelay(crossfadeAt, withTiming(0, { duration: CROSSFADE_MS }));
+    // Deliberately not depending on targetOpacity — that's handled by
+    // the second effect below so a mark-reached tap after entry
+    // transitions smoothly without re-triggering the whole draw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animate, index]);
+
+  // Post-entry transitions when reachedness flips (user marks or un-
+  // marks a waypoint). Smooths the opacity change; the dasharray flip
+  // (dashed ↔ solid) still lands on the next render, which reads as a
+  // considered settle rather than a jump because opacity is animating.
+  useEffect(() => {
+    endOpacity.value = withTiming(targetOpacity, { duration: CROSSFADE_MS });
+    // Intentionally only reacts to targetOpacity changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetOpacity]);
+
+  const drawAnimatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: dashOffset.value,
+    opacity: drawOpacity.value,
+  }));
+  const endAnimatedProps = useAnimatedProps(() => ({
+    opacity: endOpacity.value,
+  }));
+
   return (
     <>
-      <Circle cx={cx} cy={cy} r={WAYPOINT_OUTER} fill={colors.sea[600]} />
-      <Circle cx={cx} cy={cy} r={WAYPOINT_INNER} fill={colors.sand[100]} />
-      <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE} fill={colors.sea[600]} />
+      {/* Target style — dashed for unreached, solid for reached. */}
+      <AnimatedPath
+        d={segment.d}
+        stroke={colors.sea[600]}
+        strokeWidth={isReached ? 2.6 : 2.25}
+        {...(isReached ? {} : { strokeDasharray: '7 6' })}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        animatedProps={endAnimatedProps}
+      />
+      {/* Draw layer — solid stroke with a [length, length] dash pattern
+          so `strokeDashoffset` reveals the whole segment as one growing
+          line rather than a shifting dashed pattern. Fades out as the
+          target style fades in. */}
+      <AnimatedPath
+        d={segment.d}
+        stroke={colors.sea[600]}
+        strokeWidth={2.25}
+        strokeDasharray={`${segment.length.toFixed(2)}, ${segment.length.toFixed(2)}`}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        animatedProps={drawAnimatedProps}
+      />
     </>
   );
 }
 
-function ReachedWaypointMark({ cx, cy }: { cx: number; cy: number }) {
-  // A filled sun-gold disc with a small sand-coloured pip in the
-  // centre so it reads as "arrived at" rather than just "circle" —
-  // matches the destination compass rose's inner-disc trick and gives
-  // the mark a considered chart feel instead of a flat dot. The pip
-  // stays subtle so the primary read is "filled and warm" from a
-  // glance.
+function AnimatedMark({
+  cx,
+  cy,
+  segmentIndex,
+  isReached,
+  animate,
+}: {
+  cx: number;
+  cy: number;
+  segmentIndex: number;
+  isReached: boolean;
+  animate: boolean;
+}) {
+  const opacity = useSharedValue(animate ? 0 : 1);
+
+  useEffect(() => {
+    if (!animate) return;
+    // Marker fades in as its incoming segment finishes drawing — a
+    // small overlap so the line and marker land as one beat.
+    const appearAt = Math.max(
+      0,
+      segmentIndex * SEGMENT_STAGGER_MS + SEGMENT_DRAW_MS - MARKER_APPEAR_LEAD_MS,
+    );
+    opacity.value = withDelay(appearAt, withTiming(1, { duration: MARKER_APPEAR_MS }));
+  }, [animate, segmentIndex, opacity]);
+
+  const animatedProps = useAnimatedProps(() => ({ opacity: opacity.value }));
+
   return (
-    <>
-      <Circle cx={cx} cy={cy} r={WAYPOINT_OUTER} fill={colors.sun[500]} />
-      <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE * 1.1} fill={colors.sand[100]} />
-    </>
+    <AnimatedG animatedProps={animatedProps}>
+      {isReached ? (
+        <>
+          {/* Filled sun-gold disc with a small sand pip — reads as
+              "arrived at", matches the destination star's inner-disc
+              trick. */}
+          <Circle cx={cx} cy={cy} r={WAYPOINT_OUTER} fill={colors.sun[500]} />
+          <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE * 1.1} fill={colors.sand[100]} />
+        </>
+      ) : (
+        <>
+          {/* Sea-glass chart ring — the open mark for a waypoint still
+              ahead. */}
+          <Circle cx={cx} cy={cy} r={WAYPOINT_OUTER} fill={colors.sea[600]} />
+          <Circle cx={cx} cy={cy} r={WAYPOINT_INNER} fill={colors.sand[100]} />
+          <Circle cx={cx} cy={cy} r={WAYPOINT_CENTRE} fill={colors.sea[600]} />
+        </>
+      )}
+    </AnimatedG>
+  );
+}
+
+function AnimatedDestination({
+  cx,
+  cy,
+  segmentIndex,
+  animate,
+}: {
+  cx: number;
+  cy: number;
+  segmentIndex: number;
+  animate: boolean;
+}) {
+  const opacity = useSharedValue(animate ? 0 : 1);
+
+  useEffect(() => {
+    if (!animate) return;
+    // Destination arrives after the last segment finishes drawing —
+    // slight overlap so the star lands as the line touches it, not
+    // after a beat of silence.
+    const appearAt = Math.max(
+      0,
+      segmentIndex * SEGMENT_STAGGER_MS + SEGMENT_DRAW_MS - DESTINATION_APPEAR_LEAD_MS,
+    );
+    opacity.value = withDelay(appearAt, withTiming(1, { duration: DESTINATION_APPEAR_MS }));
+  }, [animate, segmentIndex, opacity]);
+
+  const animatedProps = useAnimatedProps(() => ({ opacity: opacity.value }));
+
+  return (
+    <AnimatedG animatedProps={animatedProps}>
+      <Polygon points={compassRosePoints(cx, cy, DESTINATION_STAR_RADIUS)} fill={colors.sun[500]} />
+      <Circle cx={cx} cy={cy} r={DESTINATION_CENTRE_RADIUS} fill={colors.sand[100]} />
+      <Circle cx={cx} cy={cy} r={DESTINATION_CENTRE_RADIUS * 0.45} fill={colors.sun[500]} />
+    </AnimatedG>
   );
 }
 
